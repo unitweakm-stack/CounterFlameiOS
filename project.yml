@@ -1,0 +1,29 @@
+name: CounterFlameFACEIT
+options:
+  bundleIdPrefix: com.counterflame
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    PRODUCT_NAME: CounterFlameFACEIT
+    MARKETING_VERSION: "1.4.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    INFOPLIST_KEY_CFBundleDisplayName: "CF FACEIT"
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  CounterFlameFACEIT:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: .
+        includes:
+          - "**/*.swift"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.counterflame.faceit
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
