@@ -29,38 +29,26 @@ struct LeaderboardView: View {
                     .padding(.horizontal)
 
                 List(filteredPlayers) { p in
-                    Button {
-                        selectedCfId = p.cf_id
-                    } label: {
+                    Button { selectedCfId = p.cf_id } label: {
                         HStack(spacing: 10) {
                             Text(p.rank <= 3 ? ["🥇", "🥈", "🥉"][p.rank - 1] : "#\(p.rank)")
                                 .font(.subheadline.bold())
                                 .frame(width: 34)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 4) {
-                                    Text(p.nickname)
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(.white)
-                                    if p.is_vip == true {
-                                        Text("👑 VIP").font(.caption2.bold()).foregroundColor(.yellow)
-                                    }
+                                    Text(p.nickname).font(.subheadline.bold()).foregroundColor(.white)
+                                    if p.is_vip == true { Text("👑 VIP").font(.caption2.bold()).foregroundColor(.yellow) }
                                 }
                                 Text("ID \(p.cf_id) • \(p.wins)W/\(p.losses)L (\(p.winRate)%)")
-                                    .font(.caption2)
-                                    .foregroundColor(.gray)
+                                    .font(.caption2).foregroundColor(.gray)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("LVL \(faceitLevel(for: p.elo))")
                                     .font(.caption2.bold())
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.cyan.opacity(0.2))
-                                    .foregroundColor(.cyan)
-                                    .cornerRadius(6)
-                                Text("\(p.elo) ELO")
-                                    .font(.caption.bold())
-                                    .foregroundColor(.orange)
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Color.cyan.opacity(0.2)).foregroundColor(.cyan).cornerRadius(6)
+                                Text("\(p.elo) ELO").font(.caption.bold()).foregroundColor(.orange)
                             }
                         }
                     }
@@ -72,17 +60,21 @@ struct LeaderboardView: View {
                 List(api.feed?.teams ?? []) { tm in
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("[\(tm.tag)] \(tm.name)")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                            Text("👥 \(tm.members_count)/7 • \(tm.wins)W/\(tm.losses)L")
-                                .font(.caption)
-                                .foregroundColor(.gray)
+                            Text("[\(tm.tag)] \(tm.name)").font(.headline).foregroundColor(.white)
+                            Text("👥 \(tm.members_count)/7 • \(tm.wins)W/\(tm.losses)L").font(.caption).foregroundColor(.gray)
                         }
                         Spacer()
-                        Text("\(tm.elo) ELO")
-                            .font(.subheadline.bold())
-                            .foregroundColor(.orange)
+                        if api.isLoggedIn, let cap = tm.captain_cf_id, !cap.isEmpty, cap != api.meState?.player?.cf_id {
+                            Button("⚔️ War") {
+                                Task {
+                                    let res = await api.callAction(["action": "send_duel", "targetCfId": cap, "mode": "5v5"])
+                                    if res?.ok == true { api.showToast("⚔️ Clan War yuborildi!") }
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.orange)
+                        }
+                        Text("\(tm.elo) ELO").font(.subheadline.bold()).foregroundColor(.orange)
                     }
                     .listRowBackground(Color.white.opacity(0.04))
                 }
@@ -108,6 +100,7 @@ struct PlayerDetailSheet: View {
     @ObservedObject var api: APIClient
     let cfId: String
     @State private var detail: PlayerDetailResponse?
+    @State private var commentText = ""
 
     var body: some View {
         NavigationStack {
@@ -115,16 +108,38 @@ struct PlayerDetailSheet: View {
                 if let d = detail, let p = d.player {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(p.nickname)
-                                .font(.title2.bold())
-                                .foregroundColor(.white)
+                            Text(p.nickname).font(.title2.bold()).foregroundColor(.white)
                             Text("CounterFlame ID: \(p.cf_id) • #\(p.rank) • LVL \(p.level)")
-                                .font(.caption)
-                                .foregroundColor(.cyan)
+                                .font(.caption).foregroundColor(.cyan)
                             if let bio = p.bio, !bio.isEmpty {
-                                Text("💬 “\(bio)”")
-                                    .font(.caption.italic())
-                                    .foregroundColor(.yellow)
+                                Text("💬 “\(bio)”").font(.caption.italic()).foregroundColor(.yellow)
+                            }
+                            if api.isLoggedIn {
+                                HStack(spacing: 8) {
+                                    Button("👍 \(d.social?.likes ?? 0)") {
+                                        Task {
+                                            await api.callAction(["action": "profile_vote", "targetCfId": p.cf_id, "vote": 1])
+                                            detail = await api.fetchPlayerDetail(cfId: cfId)
+                                        }
+                                    }.buttonStyle(.borderedProminent).tint(.green)
+
+                                    Button("👎 \(d.social?.dislikes ?? 0)") {
+                                        Task {
+                                            await api.callAction(["action": "profile_vote", "targetCfId": p.cf_id, "vote": -1])
+                                            detail = await api.fetchPlayerDetail(cfId: cfId)
+                                        }
+                                    }.buttonStyle(.borderedProminent).tint(.red)
+
+                                    if api.meState?.player?.cf_id != p.cf_id {
+                                        Button("⚔️ Duel") {
+                                            Task {
+                                                let r = await api.callAction(["action": "send_duel", "targetCfId": p.cf_id, "mode": "1v1"])
+                                                if r?.ok == true { api.showToast("⚔️ Duel yuborildi!") }
+                                            }
+                                        }.buttonStyle(.borderedProminent).tint(.orange)
+                                    }
+                                }
+                                .padding(.top, 4)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,9 +161,32 @@ struct PlayerDetailSheet: View {
                                     Spacer()
                                     Text("\(ms.wr)% (\(ms.wins)W/\(ms.losses)L)").font(.caption).foregroundColor(.cyan)
                                 }
-                                .padding(10)
-                                .background(Color.white.opacity(0.04))
-                                .cornerRadius(10)
+                                .padding(10).background(Color.white.opacity(0.04)).cornerRadius(10)
+                            }
+                        }
+
+                        if api.isLoggedIn {
+                            HStack {
+                                TextField("Komment yozing...", text: $commentText).textFieldStyle(.roundedBorder)
+                                Button("📨") {
+                                    let txt = commentText
+                                    commentText = ""
+                                    Task {
+                                        await api.callAction(["action": "profile_comment", "targetCfId": p.cf_id, "text": txt])
+                                        detail = await api.fetchPlayerDetail(cfId: cfId)
+                                    }
+                                }.buttonStyle(.borderedProminent)
+                            }
+                        }
+
+                        if let cmts = d.social?.comments, !cmts.isEmpty {
+                            ForEach(cmts) { c in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(c.author_nick).font(.caption.bold()).foregroundColor(.cyan)
+                                    Text(c.body).font(.caption).foregroundColor(.white)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(8).background(Color.white.opacity(0.04)).cornerRadius(8)
                             }
                         }
 
@@ -156,20 +194,13 @@ struct PlayerDetailSheet: View {
                             Text("🕓 Recent Matches").font(.headline).foregroundColor(.white)
                             ForEach(rec) { m in
                                 HStack {
-                                    Text(m.won ? "✅ WIN" : "❌ LOSS")
-                                        .font(.caption.bold())
-                                        .foregroundColor(m.won ? .green : .red)
-                                    Text("#F\(m.id) • \(m.mode) • \(m.map_name ?? "Map")")
-                                        .font(.caption)
-                                        .foregroundColor(.white)
+                                    Text(m.won ? "✅ WIN" : "❌ LOSS").font(.caption.bold()).foregroundColor(m.won ? .green : .red)
+                                    Text("#F\(m.id) • \(m.mode) • \(m.map_name ?? "Map")").font(.caption).foregroundColor(.white)
                                     Spacer()
                                     Text("\(m.score_a):\(m.score_b) (\(m.won ? "+" : "-")\(m.elo_delta))")
-                                        .font(.caption.bold())
-                                        .foregroundColor(m.won ? .green : .red)
+                                        .font(.caption.bold()).foregroundColor(m.won ? .green : .red)
                                 }
-                                .padding(10)
-                                .background(Color.white.opacity(0.04))
-                                .cornerRadius(10)
+                                .padding(10).background(Color.white.opacity(0.04)).cornerRadius(10)
                             }
                         }
                     }
@@ -182,9 +213,7 @@ struct PlayerDetailSheet: View {
             .navigationTitle("Player Profile")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .task {
-            detail = await api.fetchPlayerDetail(cfId: cfId)
-        }
+        .task { detail = await api.fetchPlayerDetail(cfId: cfId) }
     }
 
     private func statBox(_ title: String, _ value: String) -> some View {
@@ -192,9 +221,6 @@ struct PlayerDetailSheet: View {
             Text(title).font(.caption2).foregroundColor(.gray)
             Text(value).font(.headline.bold()).foregroundColor(.white)
         }
-        .frame(maxWidth: .infinity)
-        .padding(10)
-        .background(Color.white.opacity(0.05))
-        .cornerRadius(10)
+        .frame(maxWidth: .infinity).padding(10).background(Color.white.opacity(0.05)).cornerRadius(10)
     }
 }

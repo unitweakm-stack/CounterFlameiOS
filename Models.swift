@@ -65,6 +65,7 @@ struct TournamentItem: Codable, Identifiable {
     let reg_count: Int?
     let start_text: String
     let status: String
+    let joined: Bool?
 }
 
 struct TeamItem: Codable, Identifiable {
@@ -75,6 +76,7 @@ struct TeamItem: Codable, Identifiable {
     let wins: Int
     let losses: Int
     let members_count: Int
+    let captain_cf_id: String?
 }
 
 struct PlayerSearchResponse: Codable {
@@ -135,6 +137,139 @@ struct RecentMatch: Codable, Identifiable {
     let score_b: Int
     let won: Bool
     let elo_delta: Int
+}
+
+struct IosLoginResponse: Codable {
+    let ok: Bool
+    let token: String?
+    let nickname: String?
+    let cf_id: String?
+    let error: String?
+}
+
+struct ActionResponse: Codable {
+    let ok: Bool
+    let error: String?
+    let nick: String?
+    let myVote: Int?
+}
+
+struct WebAppStateResponse: Codable {
+    let ok: Bool
+    let authenticated: Bool
+    let starsPrice: Int?
+    let player: MyPlayerProfile?
+    let inQueue: QueueState?
+    let activeMatch: ActiveMatchState?
+    let tournaments: [TournamentItem]?
+    let myTeam: MyTeamState?
+    let dailyQuest: DailyQuestState?
+    let battlePass: BattlePassState?
+    let referrals: ReferralState?
+    let duels: [DuelItem]?
+}
+
+struct MyPlayerProfile: Codable {
+    let nickname: String
+    let cf_id: String
+    let elo: Int
+    let level: Int
+    let rank: Int
+    let wins: Int
+    let losses: Int
+    let streak: Int
+    let trust_score: Int
+    let match_tickets: Int
+    let mvp_count: Int?
+    let is_vip: Bool?
+    let bio: String?
+    let owned_cosmetics: [String]?
+}
+
+struct QueueState: Codable {
+    let mode: String
+    let elapsed: Int
+    let cur: Int
+    let need: Int
+}
+
+struct ActiveMatchState: Codable {
+    let id: Int
+    let mode: String
+    let status: String
+    let map_name: String?
+    let room_code: String?
+    let secondsLeft: Int
+    let acceptedCount: Int
+    let totalPlayers: Int
+    let iAccepted: Bool
+    let isCaptain: Bool
+    let isHost: Bool
+    let canSubmitResult: Bool
+    let myReport: String?
+    let veto: VetoState?
+    let teamA: [MatchRosterPlayer]
+    let teamB: [MatchRosterPlayer]
+}
+
+struct VetoState: Codable {
+    let turn: String?
+    let myTurn: Bool?
+    let pool: [String]
+    let banned: [String]
+    let remaining: [String]
+}
+
+struct MatchRosterPlayer: Codable, Identifiable {
+    var id: String { cfId }
+    let nick: String
+    let cfId: String
+    let elo: Int
+}
+
+struct MyTeamState: Codable {
+    let id: Int
+    let name: String
+    let tag: String
+    let elo: Int
+    let wins: Int
+    let losses: Int
+    let members: [TeamMemberItem]
+}
+
+struct TeamMemberItem: Codable, Identifiable {
+    var id: String { cf_id }
+    let nickname: String
+    let cf_id: String
+    let elo: Int
+    let role: String
+}
+
+struct DailyQuestState: Codable {
+    let matches_played: Int
+    let target: Int
+    let claimed: Bool
+}
+
+struct BattlePassState: Codable {
+    let season: Int
+    let xp: Int
+    let tier: Int
+    let claimed: [Int]
+}
+
+struct ReferralState: Codable {
+    let invited: Int
+    let rewarded: Int
+}
+
+struct DuelItem: Codable, Identifiable {
+    let id: Int
+    let mode: String
+    let incoming: Bool
+    let opponent_nick: String
+    let opponent_cf_id: String
+    let opponent_elo: Int
 }
 
 struct CosmeticPreviewItem: Identifiable {

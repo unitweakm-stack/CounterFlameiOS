@@ -7,31 +7,49 @@ struct CounterFlameApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                PlayAndVetoView(api: api, lang: $lang)
-                    .tabItem {
-                        Label(lang == .ru ? "Игра" : lang == .en ? "Play" : "O‘yin", systemImage: "gamecontroller.fill")
-                    }
+            ZStack(alignment: .top) {
+                TabView {
+                    PlayAndVetoView(api: api, lang: $lang)
+                        .tabItem {
+                            Label(lang == .ru ? "Игра" : lang == .en ? "Play" : "O‘yin", systemImage: "gamecontroller.fill")
+                        }
 
-                LeaderboardView(api: api, lang: $lang)
-                    .tabItem {
-                        Label("Top-100", systemImage: "trophy.fill")
-                    }
+                    LeaderboardView(api: api, lang: $lang)
+                        .tabItem {
+                            Label("Top-100", systemImage: "trophy.fill")
+                        }
 
-                FinderAndMatchesView(api: api, lang: $lang)
-                    .tabItem {
-                        Label(lang == .ru ? "Обзор" : lang == .en ? "Hub" : "Hub", systemImage: "magnifyingglass")
-                    }
+                    FinderAndMatchesView(api: api, lang: $lang)
+                        .tabItem {
+                            Label(lang == .ru ? "Обзор" : lang == .en ? "Hub" : "Hub", systemImage: "magnifyingglass")
+                        }
 
-                ShopAndRulesView(lang: $lang)
-                    .tabItem {
-                        Label(lang == .ru ? "Магазин" : lang == .en ? "Shop" : "Do‘kon", systemImage: "cart.fill")
-                    }
+                    ShopAndRulesView(lang: $lang)
+                        .tabItem {
+                            Label(lang == .ru ? "Магазин" : lang == .en ? "Shop" : "Do‘kon", systemImage: "cart.fill")
+                        }
+
+                    KabinetView(api: api, lang: $lang)
+                        .tabItem {
+                            Label(lang == .ru ? "Кабинет" : lang == .en ? "Profile" : "Kabinet", systemImage: "person.fill")
+                        }
+                }
+                .tint(.orange)
+                .preferredColorScheme(.dark)
+
+                if let toast = api.toastMessage {
+                    Text(toast)
+                        .font(.caption.bold())
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.orange)
+                        .foregroundColor(.white)
+                        .cornerRadius(20)
+                        .padding(.top, 8)
+                }
             }
-            .tint(.orange)
-            .preferredColorScheme(.dark)
             .task {
-                await api.loadFeed()
+                await api.loadAll()
             }
         }
     }

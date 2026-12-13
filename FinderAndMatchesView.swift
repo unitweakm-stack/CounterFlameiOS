@@ -51,13 +51,11 @@ struct FinderAndMatchesView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("#F\(m.id) • \(m.mode) • \(m.map_name ?? "Map Veto")")
-                                .font(.caption.bold())
-                                .foregroundColor(.cyan)
+                                .font(.caption.bold()).foregroundColor(.cyan)
                             Spacer()
                             Text(m.status.uppercased())
                                 .font(.caption2.bold())
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(m.status == "finished" ? Color.green.opacity(0.25) : Color.orange.opacity(0.25))
                                 .foregroundColor(m.status == "finished" ? .green : .orange)
                                 .cornerRadius(6)
@@ -75,24 +73,34 @@ struct FinderAndMatchesView: View {
                 .listStyle(.plain)
                 .refreshable { await api.loadFeed() }
             } else {
-                List(api.feed?.tournaments ?? []) { t in
+                let tours = api.meState?.tournaments ?? api.feed?.tournaments ?? []
+                List(tours) { t in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("🏆 \(t.title)").font(.headline).foregroundColor(.white)
                             Spacer()
                             Text(t.status.uppercased()).font(.caption2.bold()).foregroundColor(.green)
                         }
-                        Text("🎮 \(t.mode) • 🎁 \(t.prize)")
-                            .font(.caption)
-                            .foregroundColor(.yellow)
-                        Text("👥 \(t.reg_count ?? 0)/\(t.max_players) • 🕒 \(t.start_text)")
-                            .font(.caption2)
-                            .foregroundColor(.gray)
+                        Text("🎮 \(t.mode) • 🎁 \(t.prize)").font(.caption).foregroundColor(.yellow)
+                        HStack {
+                            Text("👥 \(t.reg_count ?? 0)/\(t.max_players) • 🕒 \(t.start_text)")
+                                .font(.caption2).foregroundColor(.gray)
+                            Spacer()
+                            if api.isLoggedIn && t.status == "open" {
+                                Button(t.joined == true ? "❌ Chiqish" : "⚡ Qatnashish") {
+                                    Task {
+                                        await api.callAction(["action": t.joined == true ? "tour_leave" : "tour_join", "tourId": t.id])
+                                    }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(t.joined == true ? .red : .orange)
+                            }
+                        }
                     }
                     .listRowBackground(Color.white.opacity(0.04))
                 }
                 .listStyle(.plain)
-                .refreshable { await api.loadFeed() }
+                .refreshable { await api.loadAll() }
             }
         }
         .sheet(item: Binding(

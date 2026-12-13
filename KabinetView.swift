@@ -1,0 +1,243 @@
+import SwiftUI
+
+struct KabinetView: View {
+    @ObservedObject var api: APIClient
+    @Binding var lang: AppLang
+    @State private var codeInput = ""
+    @State private var nickInput = ""
+    @State private var teamName = ""
+    @State private var teamTag = ""
+    @State private var joinTag = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if !api.isLoggedIn {
+                    loginCard
+                } else if let p = api.meState?.player {
+                    profileCard(p)
+                    questCard
+                    duelsCard
+                    battlePassCard
+                    referralCard(p)
+                    teamCard
+                } else {
+                    VStack(spacing: 10) {
+                        Text("⚡ Profilingiz topilmadi").font(.headline).foregroundColor(.white)
+                        Link("🤖 Botda ro‘yxatdan o‘ting", destination: APIClient.botPlayURL)
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding()
+                }
+            }
+            .padding()
+        }
+        .refreshable { await api.loadMeState() }
+    }
+
+    private var loginCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("🔐 Telegram orqali kirish")
+                .font(.headline.bold())
+                .foregroundColor(.white)
+            Text("Botda /ios buyrug‘ini yuboring va 6 xonali kodni shu yerga kiriting:")
+                .font(.caption)
+                .foregroundColor(.gray)
+            HStack {
+                TextField("6 xonali kod (123456)", text: $codeInput)
+                    .keyboardType(.numberPad)
+                    .textFieldStyle(.roundedBorder)
+                Button("🚀 Kirish") {
+                    Task {
+                        if await api.loginWithCode(codeInput) {
+                            codeInput = ""
+                        }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.orange)
+            }
+            Link("🤖 Botni ochish (@faceitcounterflamebot)", destination: APIClient.botPlayURL)
+                .font(.caption.bold())
+                .foregroundColor(.cyan)
+        }
+        .padding()
+        .background(Color.white.opacity(0.06))
+        .cornerRadius(16)
+    }
+
+    private func profileCard(_ p: MyPlayerProfile) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(p.nickname).font(.title3.bold()).foregroundColor(.white)
+                    Text("ID \(p.cf_id) • #\(p.rank) • LVL \(p.level)").font(.caption).foregroundColor(.cyan)
+                }
+                Spacer()
+                Button("Chiqish") { api.logout() }
+                    .font(.caption.bold())
+                    .foregroundColor(.red)
+            }
+            HStack(spacing: 12) {
+                statPill("ELO", "\(p.elo)")
+                statPill("W/L", "\(p.wins)/\(p.losses)")
+                statPill("🎟 Bilet", "\(p.match_tickets)")
+                statPill("🛡 Trust", "\(p.trust_score)%")
+            }
+            HStack {
+                TextField("Yangi Nick...", text: $nickInput).textFieldStyle(.roundedBorder)
+                Button("✏️ Saqlash") {
+                    let n = nickInput
+                    nickInput = ""
+                    Task {
+                        let r = await api.callAction(["action": "edit_nick", "nick": n])
+                        if r?.ok == true { api.showToast("✅ Nick yangilandi!") }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding()
+        .background(Color.white.opacity(0.06))
+        .cornerRadius(16)
+    }
+
+    private var questCard: some View {
+        let q = api.meState?.dailyQuest
+        let played = q?.matches_played ?? 0
+        let target = q?.target ?? 3
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("🗓 Kunlik Vazifa (\(played)/\(target))").font(.headline).foregroundColor(.white)
+            ProgressView(value: Double(min(played, target)), total: Double(target)).tint(.cyan)
+            if q?.claimed == true {
+                Text("✅ Bugungi mukofot olindi").font(.caption).foregroundColor(.green)
+            } else if played >= target {
+                Button("🎁 Mukofotni olish (+1 ⭐ +5 ELO)") {
+                    Task {
+                        let r = await api.callAction(["action": "claim_quest"])
+                        if r?.ok == true { api.showToast("🎁 Mukofot berildi!") }
+                    }
+                }
+                .buttonStyle(.borderedProminent).tint(.green)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    @ViewBuilder
+    private var duelsCard: some View {
+        let duels = api.meState?.duels ?? []
+        if !duels.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("⚔️ Duel Takliflari (\(duels.count))").font(.headline).foregroundColor(.white)
+                ForEach(duels) { du in
+                    HStack {
+                        Text("\(du.opponent_nick) (\(du.mode)) • \(du.opponent_elo) ELO").font(.caption).foregroundColor(.white)
+                        Spacer()
+                        if du.incoming {
+                            Button("✅") {
+                                Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": true]) }
+                            }.buttonStyle(.borderedProminent).tint(.green)
+                            Button("✖") {
+                                Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": false]) }
+                            }.buttonStyle(.borderedProminent).tint(.red)
+                        } else {
+                            Text("⏳").font(.caption).foregroundColor(.gray)
+                        }
+                    }
+                }
+            }
+            .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+        }
+    }
+
+    private var battlePassCard: some View {
+        let bp = api.meState?.battlePass
+        let xp = bp?.xp ?? 0
+        let claimed = bp?.claimed ?? []
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("🎟 Season #\(bp?.season ?? 1) Battle Pass (\(xp)/1000 XP)")
+                .font(.headline).foregroundColor(.white)
+            ProgressView(value: Double(min(xp, 1000)), total: 1000).tint(.orange)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(1...10, id: \.self) { tr in
+                        let unlocked = xp >= tr * 100
+                        let isClaimed = claimed.contains(tr)
+                        if isClaimed {
+                            Text("T\(tr) ✅").font(.caption.bold()).padding(8).background(Color.green.opacity(0.25)).cornerRadius(8)
+                        } else if unlocked {
+                            Button("🎁 T\(tr)") {
+                                Task {
+                                    let r = await api.callAction(["action": "claim_bp_tier", "tier": tr])
+                                    if r?.ok == true { api.showToast("🎁 Tier \(tr) olindi!") }
+                                }
+                            }.buttonStyle(.borderedProminent).tint(.orange)
+                        } else {
+                            Text("🔒 T\(tr)").font(.caption).padding(8).background(Color.white.opacity(0.06)).cornerRadius(8).foregroundColor(.gray)
+                        }
+                    }
+                }
+            }
+        }
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private func referralCard(_ p: MyPlayerProfile) -> some View {
+        let rf = api.meState?.referrals
+        let link = "https://t.me/faceitcounterflamebot?start=ref_\(p.cf_id)"
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("🎁 Referral (\(rf?.invited ?? 0) do‘st • \(rf?.rewarded ?? 0) bonus)")
+                .font(.headline).foregroundColor(.white)
+            Text(link).font(.caption2).foregroundColor(.cyan).lineLimit(1)
+            Button("📋 Havolani nusxalash") {
+                UIPasteboard.general.string = link
+                api.showToast("📋 Nusxalandi!")
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var teamCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let tm = api.meState?.myTeam {
+                Text("👥 Jamoa: [\(tm.tag)] \(tm.name) (\(tm.elo) ELO)")
+                    .font(.headline).foregroundColor(.white)
+                ForEach(tm.members) { mb in
+                    Text("\(mb.role == "captain" ? "👑" : "•") \(mb.nickname) • \(mb.elo) ELO")
+                        .font(.caption).foregroundColor(.gray)
+                }
+                Button("❌ Jamoadan chiqish") {
+                    Task { await api.callAction(["action": "team_leave"]) }
+                }.buttonStyle(.borderedProminent).tint(.red)
+            } else {
+                Text("👥 Jamoa / Klan").font(.headline).foregroundColor(.white)
+                HStack {
+                    TextField("Nomi", text: $teamName).textFieldStyle(.roundedBorder)
+                    TextField("TAG", text: $teamTag).textFieldStyle(.roundedBorder).frame(width: 70)
+                    Button("➕") {
+                        Task { await api.callAction(["action": "team_create", "name": teamName, "tag": teamTag]) }
+                    }.buttonStyle(.borderedProminent)
+                }
+                HStack {
+                    TextField("Tag orqali kirish", text: $joinTag).textFieldStyle(.roundedBorder)
+                    Button("🔗 Kirish") {
+                        Task { await api.callAction(["action": "team_join", "tag": joinTag]) }
+                    }.buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private func statPill(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.caption2).foregroundColor(.gray)
+            Text(value).font(.caption.bold()).foregroundColor(.white)
+        }
+        .frame(maxWidth: .infinity).padding(8).background(Color.white.opacity(0.05)).cornerRadius(8)
+    }
+}
