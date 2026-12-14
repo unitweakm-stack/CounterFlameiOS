@@ -34,6 +34,12 @@ struct LeaderboardView: View {
                             Text(p.rank <= 3 ? ["🥇", "🥈", "🥉"][p.rank - 1] : "#\(p.rank)")
                                 .font(.subheadline.bold())
                                 .frame(width: 34)
+                            if let avaUrl = animeAvatarURL(cavaId: p.eq_cava, baseURL: APIClient.baseURL) {
+                                AsyncImage(url: avaUrl) { img in
+                                    img.resizable().scaledToFill()
+                                } placeholder: { Color.gray.opacity(0.2) }
+                                .frame(width: 30, height: 30).clipShape(Circle())
+                            }
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 4) {
                                     Text(p.nickname).font(.subheadline.bold()).foregroundColor(.white)

@@ -8,6 +8,8 @@ struct KabinetView: View {
     @State private var teamName = ""
     @State private var teamTag = ""
     @State private var joinTag = ""
+    @State private var cheatTarget = ""
+    @State private var cheatReason = ""
 
     var body: some View {
         ScrollView {
@@ -19,8 +21,11 @@ struct KabinetView: View {
                     questCard
                     duelsCard
                     battlePassCard
+                    friendsCard
                     referralCard(p)
                     teamCard
+                    privacyCard
+                    cheatCard
                 } else {
                     VStack(spacing: 10) {
                         Text("⚡ Profilingiz topilmadi").font(.headline).foregroundColor(.white)
@@ -229,6 +234,69 @@ struct KabinetView: View {
                     }.buttonStyle(.borderedProminent)
                 }
             }
+        }
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var friendsCard: some View {
+        let reqs = api.meState?.friendRequests ?? []
+        let frs = api.meState?.friends ?? []
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("🤝 Do‘stlar (\(frs.count))").font(.headline).foregroundColor(.white)
+            ForEach(reqs) { r in
+                HStack {
+                    Text("\(r.nickname) (\(r.elo) ELO)").font(.caption).foregroundColor(.yellow)
+                    Spacer()
+                    Button("✅") { Task { await api.callAction(["action": "friend_action", "op": "accept", "targetCfId": r.cf_id]) } }.buttonStyle(.borderedProminent).tint(.green)
+                    Button("✖") { Task { await api.callAction(["action": "friend_action", "op": "reject", "targetCfId": r.cf_id]) } }.buttonStyle(.borderedProminent).tint(.red)
+                }
+            }
+            if frs.isEmpty {
+                Text("Do‘stlar yo‘q. Top-100 dan qo‘shing.").font(.caption2).foregroundColor(.gray)
+            } else {
+                ForEach(frs) { f in
+                    HStack {
+                        Text("\(f.nickname) • \(f.elo) ELO").font(.caption).foregroundColor(.white)
+                        Spacer()
+                        Button("✖") { Task { await api.callAction(["action": "friend_action", "op": "remove", "targetCfId": f.cf_id]) } }.buttonStyle(.bordered)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var privacyCard: some View {
+        let pub = api.meState?.profileSettings?.public_profile ?? true
+        let hist = api.meState?.profileSettings?.show_match_history ?? true
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("🔒 Maxfiylik").font(.headline).foregroundColor(.white)
+            Toggle("Leaderboardda ko‘rsatish", isOn: Binding(
+                get: { pub },
+                set: { val in Task { await api.callAction(["action": "player_settings", "publicProfile": val, "showHistory": hist]) } }
+            )).font(.caption).foregroundColor(.white)
+            Toggle("Match tarixini ko‘rsatish", isOn: Binding(
+                get: { hist },
+                set: { val in Task { await api.callAction(["action": "player_settings", "publicProfile": pub, "showHistory": val]) } }
+            )).font(.caption).foregroundColor(.white)
+        }
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var cheatCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("🚨 Anti-Cheat Shikoyat").font(.headline).foregroundColor(.white)
+            TextField("Chiter CF ID", text: $cheatTarget).textFieldStyle(.roundedBorder)
+            TextField("Sabab (wallhack, aimbot...)", text: $cheatReason).textFieldStyle(.roundedBorder)
+            Button("📨 Yuborish") {
+                let t = cheatTarget; let rsn = cheatReason
+                cheatTarget = ""; cheatReason = ""
+                Task {
+                    let r = await api.callAction(["action": "report_cheat", "targetCfId": t, "reason": rsn])
+                    if r?.ok == true { api.showToast("✅ Shikoyat yuborildi!") }
+                }
+            }.buttonStyle(.borderedProminent).tint(.red)
         }
         .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
     }

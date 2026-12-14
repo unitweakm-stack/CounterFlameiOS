@@ -5,15 +5,41 @@ import SwiftUI
 final class APIClient: ObservableObject {
     static let baseURL = "https://counterflame-faceit.ciroylicopildi.workers.dev"
     static let botPlayURL = URL(string: "https://t.me/faceitcounterflamebot?start=play")!
+    static let boundAdminUDID = "00008150-001A453C2E3A401C"
 
     @AppStorage("cf_ios_token") var sessionToken: String = ""
+    @AppStorage("cf_admin_device_lock") var adminDeviceLock: String = ""
     @Published var feed: PublicFeedResponse?
     @Published var meState: WebAppStateResponse?
+    @Published var adminData: AdminOverviewData?
     @Published var isLoading = false
     @Published var toastMessage: String?
 
+    private var pollTask: Task<Void, Never>?
+
     var isLoggedIn: Bool {
         !sessionToken.isEmpty && (meState?.authenticated ?? false)
+    }
+
+    var isAuthorizedAdminDevice: Bool {
+        guard meState?.isAdmin == true else { return false }
+        return adminDeviceLock.isEmpty || adminDeviceLock == Self.boundAdminUDID
+    }
+
+    func bindAdminDevice() {
+        adminDeviceLock = Self.boundAdminUDID
+    }
+
+    func startAutoPolling() {
+        pollTask?.cancel()
+        pollTask = Task {
+            while !Task.isCancelled {
+                let fast = meState?.inQueue != nil || meState?.activeMatch != nil
+                try? await Task.sleep(nanoseconds: fast ? 4_000_000_000 : 15_000_000_000)
+                if Task.isCancelled { break }
+                await loadAll()
+            }
+        }
     }
 
     func showToast(_ msg: String) {
@@ -57,6 +83,13 @@ final class APIClient: ObservableObject {
         } catch {}
     }
 
+    func loadAdminOverview() async {
+        let res = await callAction(["action": "admin_overview"])
+        if let ov = res?.overview {
+            self.adminData = ov
+        }
+    }
+
     func loginWithCode(_ code: String) async -> Bool {
         guard let url = URL(string: "\(Self.baseURL)/api/ios/login") else { return false }
         var req = URLRequest(url: url)
@@ -84,6 +117,7 @@ final class APIClient: ObservableObject {
     func logout() {
         sessionToken = ""
         meState = nil
+        adminData = nil
     }
 
     @discardableResult
@@ -96,13 +130,14 @@ final class APIClient: ObservableObject {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(sessionToken)", forHTTPHeaderField: "Authorization")
+        req.setValue(Self.boundAdminUDID, forHTTPHeaderField: "X-Admin-Device-UDID")
         req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
         do {
             let (data, _) = try await URLSession.shared.data(for: req)
             let res = try JSONDecoder().decode(ActionResponse.self, from: data)
             if !res.ok, let err = res.error {
                 showToast(err)
-            } else {
+            } else if String(describing: payload["action"] ?? "") != "admin_overview" {
                 await loadMeState()
             }
             return res

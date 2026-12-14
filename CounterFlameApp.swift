@@ -24,7 +24,7 @@ struct CounterFlameApp: App {
                             Label(lang == .ru ? "Обзор" : lang == .en ? "Hub" : "Hub", systemImage: "magnifyingglass")
                         }
 
-                    ShopAndRulesView(lang: $lang)
+                    ShopAndRulesView(api: api, lang: $lang)
                         .tabItem {
                             Label(lang == .ru ? "Магазин" : lang == .en ? "Shop" : "Do‘kon", systemImage: "cart.fill")
                         }
@@ -33,6 +33,13 @@ struct CounterFlameApp: App {
                         .tabItem {
                             Label(lang == .ru ? "Кабинет" : lang == .en ? "Profile" : "Kabinet", systemImage: "person.fill")
                         }
+
+                    if api.isAuthorizedAdminDevice {
+                        AdminView(api: api)
+                            .tabItem {
+                                Label("Admin", systemImage: "wrench.and.screwdriver.fill")
+                            }
+                    }
                 }
                 .tint(.orange)
                 .preferredColorScheme(.dark)
@@ -50,6 +57,7 @@ struct CounterFlameApp: App {
             }
             .task {
                 await api.loadAll()
+                api.startAutoPolling()
             }
         }
     }

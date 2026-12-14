@@ -103,6 +103,8 @@ struct PlayerDetail: Codable {
     let streak: Int
     let trust_score: Int
     let hosted_count: Int
+    let eq_cava: String?
+    let avatar_url: String?
     let is_vip: Bool?
     let bio: String?
 }
@@ -151,14 +153,58 @@ struct ActionResponse: Codable {
     let ok: Bool
     let error: String?
     let nick: String?
+    let invoiceUrl: String?
     let myVote: Int?
+    let overview: AdminOverviewData?
+}
+
+struct AdminOverviewData: Codable {
+    let isSuper: Bool?
+    let stats: AdminStatsObj
+    let bans: [AdminBanItem]?
+    let disputes: [AdminDisputeMatch]?
+    let live: [AdminDisputeMatch]?
+    let reports: [AdminReportItem]?
+}
+
+struct AdminStatsObj: Codable {
+    let players: Int
+    let bans: Int
+    let region: String
+    let starsPrice: Int
+}
+
+struct AdminBanItem: Codable, Identifiable {
+    let id: Int
+    let target: String
+    let reason: String
+}
+
+struct AdminDisputeMatch: Codable, Identifiable {
+    let id: Int
+    let mode: String
+    let status: String
+    let map_name: String?
+}
+
+struct AdminReportItem: Codable, Identifiable {
+    let id: Int
+    let target_cf_id: String
+    let reporter_nick: String?
+    let note: String
+    let status: String
 }
 
 struct WebAppStateResponse: Codable {
     let ok: Bool
     let authenticated: Bool
+    let isAdmin: Bool?
     let starsPrice: Int?
     let player: MyPlayerProfile?
+    let friends: [FriendItem]?
+    let friendRequests: [FriendItem]?
+    let reportCases: [MyReportCase]?
+    let profileSettings: ProfilePrivacySettings?
     let inQueue: QueueState?
     let activeMatch: ActiveMatchState?
     let tournaments: [TournamentItem]?
@@ -167,6 +213,27 @@ struct WebAppStateResponse: Codable {
     let battlePass: BattlePassState?
     let referrals: ReferralState?
     let duels: [DuelItem]?
+}
+
+struct FriendItem: Codable, Identifiable {
+    var id: String { cf_id }
+    let nickname: String
+    let cf_id: String
+    let elo: Int
+    let is_vip: Bool?
+}
+
+struct MyReportCase: Codable, Identifiable {
+    let id: Int
+    let target_cf_id: String
+    let note: String
+    let status: String
+    let review_note: String?
+}
+
+struct ProfilePrivacySettings: Codable {
+    let public_profile: Bool
+    let show_match_history: Bool
 }
 
 struct MyPlayerProfile: Codable {
@@ -183,6 +250,13 @@ struct MyPlayerProfile: Codable {
     let mvp_count: Int?
     let is_vip: Bool?
     let bio: String?
+    let eq_nick: String?
+    let eq_frame: String?
+    let eq_title: String?
+    let eq_bg: String?
+    let eq_anim: String?
+    let eq_ring: String?
+    let eq_cava: String?
     let owned_cosmetics: [String]?
 }
 
@@ -274,10 +348,11 @@ struct DuelItem: Codable, Identifiable {
 
 struct CosmeticPreviewItem: Identifiable {
     let id: String
-    let category: String
+    let slot: String
     let name: String
     let stars: Int
     let tier: String
+    let imagePath: String?
 }
 
 func faceitLevel(for elo: Int) -> Int {
@@ -287,4 +362,18 @@ func faceitLevel(for elo: Int) -> Int {
         lvl = i + 1
     }
     return lvl
+}
+
+func animeAvatarURL(cavaId: String?, baseURL: String) -> URL? {
+    let map: [String: String] = [
+        "cava_kitsune": "/avatars/anime_kitsune.jpg",
+        "cava_awp": "/avatars/anime_awp.jpg",
+        "cava_shinobi": "/avatars/anime_shinobi.jpg",
+        "cava_karambit": "/avatars/anime_ronin.jpg",
+        "cava_flash": "/avatars/anime_inferno.jpg",
+        "cava_global": "/avatars/anime_emperor.jpg",
+        "cava_dragon": "/avatars/anime_emperor.jpg"
+    ]
+    guard let id = cavaId, let path = map[id] else { return nil }
+    return URL(string: baseURL + path)
 }
