@@ -3,6 +3,16 @@ options:
   bundleIdPrefix: com.counterflame
   deploymentTarget:
     iOS: "16.0"
+packages:
+  Kingfisher:
+    url: https://github.com/onevcat/Kingfisher.git
+    from: 8.0.0
+  ConfettiSwiftUI:
+    url: https://github.com/simibac/ConfettiSwiftUI.git
+    from: 2.0.3
+  KeychainAccess:
+    url: https://github.com/kishikawakatsumi/KeychainAccess.git
+    from: 4.2.2
 settings:
   base:
     PRODUCT_NAME: CounterFlameFACEIT
@@ -25,6 +35,10 @@ targets:
         includes:
           - "**/*.swift"
       - path: Assets.xcassets
+    dependencies:
+      - package: Kingfisher
+      - package: ConfettiSwiftUI
+      - package: KeychainAccess
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.counterflame.faceit
