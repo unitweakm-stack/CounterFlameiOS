@@ -161,11 +161,18 @@ struct FACEITEloProgressBar: View {
         let bounds = thresholds[lvl - 1]
         let span = max(1, bounds.1 - bounds.0)
         let frac = min(1.0, max(0.05, Double(elo - bounds.0) / Double(span)))
+        let need = max(0, bounds.1 - elo + 1)
+        let winsNeeded = max(1, Int(ceil(Double(need) / 25.0)))
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("LVL \(lvl)")
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .foregroundColor(CFTheme.accentWarm)
+                if lvl < 10 {
+                    Text("• Keyingi LVL \(lvl + 1): +\(need) ELO (~\(winsNeeded) win)")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .foregroundColor(CFTheme.ice)
+                }
                 Spacer()
                 Text("\(elo) / \(bounds.1) ELO")
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
