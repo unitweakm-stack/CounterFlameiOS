@@ -7,10 +7,13 @@ settings:
   base:
     PRODUCT_NAME: CounterFlameFACEIT
     MARKETING_VERSION: "1.4.1"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.9"
     INFOPLIST_KEY_CFBundleDisplayName: "CF FACEIT"
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Select an avatar photo for your FACEIT profile"
     GENERATE_INFOPLIST_FILE: YES
 targets:
   CounterFlameFACEIT:
