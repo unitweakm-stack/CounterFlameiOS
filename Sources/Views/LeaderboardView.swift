@@ -52,9 +52,9 @@ struct LeaderboardView: View {
                                     .font(.caption2).foregroundColor(CFTheme.muted)
                             }
                             Spacer()
-                            VStack(alignment: .trailing, spacing: 3) {
-                                CFPillBadge(text: "LVL \(faceitLevel(for: p.elo))", color: faceitLevel(for: p.elo) >= 8 ? CFTheme.accent : CFTheme.ice)
-                                Text("\(p.elo) ELO").font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(CFTheme.accentWarm)
+                            HStack(spacing: 8) {
+                                FACEITLevelBadge(level: faceitLevel(for: p.elo), size: 28)
+                                Text("\(p.elo)").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundColor(CFTheme.accentWarm)
                             }
                         }
                     }

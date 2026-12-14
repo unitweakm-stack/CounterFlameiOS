@@ -39,11 +39,14 @@ struct PlayAndVetoView: View {
 
     private var headerBanner: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
+                if let p = api.meState?.player {
+                    FACEITLevelBadge(level: faceitLevel(for: p.elo), size: 38)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("COUNTERFLAME")
                         .font(.system(size: 11, weight: .heavy, design: .monospaced))
-                        .foregroundColor(CFTheme.accentWarm)
+                        .foregroundColor(CFTheme.accent)
                     Text("FACEIT ARENA")
                         .font(.title3.bold())
                         .foregroundColor(.white)
@@ -55,13 +58,16 @@ struct PlayAndVetoView: View {
                 .pickerStyle(.segmented)
                 .frame(width: 130)
             }
+            if let p = api.meState?.player {
+                FACEITEloProgressBar(elo: p.elo)
+            }
             HStack(spacing: 6) {
                 CFPillBadge(text: "● 24/7 LIVE", color: CFTheme.win)
                 CFPillBadge(text: "\(api.feed?.totalPlayers ?? 0) PLAYERS", color: CFTheme.ice)
                 CFPillBadge(text: api.feed?.region ?? "RU", color: CFTheme.gold)
             }
         }
-        .cfGlassCard(accent: CFTheme.ice)
+        .cfGlassCard(accent: CFTheme.accent)
     }
 
     private var matchmakingCards: some View {

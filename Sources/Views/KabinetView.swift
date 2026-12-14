@@ -6,6 +6,9 @@ struct KabinetView: View {
     @Binding var lang: AppLang
     @State private var codeInput = ""
     @State private var nickInput = ""
+    @State private var cfIdInput = ""
+    @State private var passInput = ""
+    @State private var authIsRegister = true
     @State private var teamName = ""
     @State private var teamTag = ""
     @State private var joinTag = ""
@@ -63,47 +66,99 @@ struct KabinetView: View {
     }
 
     private var loginCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("🔐 Telegram orqali kirish").font(.headline.bold()).foregroundColor(.white)
-            Text("Botda /ios buyrug‘ini yuboring va 6 xonali kodni shu yerga kiriting:")
-                .font(.caption).foregroundColor(.gray)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                FACEITLevelBadge(level: 10, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("COUNTERFLAME FACEIT")
+                        .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                        .foregroundColor(CFTheme.accent)
+                    Text(authIsRegister ? "Ro‘yxatdan o‘tish" : "Hisobga kirish")
+                        .font(.headline.bold())
+                        .foregroundColor(.white)
+                }
+            }
+
+            Picker("", selection: $authIsRegister) {
+                Text("📝 Ro‘yxatdan o‘tish").tag(true)
+                Text("🔑 Kirish").tag(false)
+            }
+            .pickerStyle(.segmented)
+
+            TextField("CounterFlame o‘yin ID (1812908)", text: $cfIdInput)
+                .keyboardType(.numberPad)
+                .cfInputStyle()
+
+            if authIsRegister {
+                TextField("O‘yindagi Nickname", text: $nickInput)
+                    .cfInputStyle()
+            }
+
+            SecureField("Parol (kamida 6 ta belgi)", text: $passInput)
+                .cfInputStyle()
+
+            if authIsRegister {
+                Text("⚠️ Kamida 100+ soat o‘ynagan bo‘lishingiz shart! Dastlabki 100 o‘yinchiga 🎁 Start Bonus beriladi.")
+                    .font(.caption2)
+                    .foregroundColor(CFTheme.gold)
+            }
+
+            Button {
+                Task {
+                    let act = authIsRegister ? "register" : "login"
+                    if await api.webAuth(action: act, cfId: cfIdInput, nick: nickInput, password: passInput) {
+                        passInput = ""
+                    }
+                }
+            } label: {
+                Text(authIsRegister ? "🚀 Ro‘yxatdan o‘tish" : "🔓 Hisobga kirish")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(CFPrimaryButtonStyle())
+
+            Divider().background(Color.white.opacity(0.12))
+
+            Text("Yoki Telegram Bot (/ios) 6 xonali kodi bilan:")
+                .font(.caption2).foregroundColor(CFTheme.muted)
             HStack {
                 TextField("6 xonali kod (123456)", text: $codeInput)
                     .keyboardType(.numberPad)
                     .cfInputStyle()
-                Button("🚀 Kirish") {
+                Button("Kirish") {
                     Task {
                         if await api.loginWithCode(codeInput) { codeInput = "" }
                     }
                 }
-                .buttonStyle(.borderedProminent).tint(.orange)
+                .buttonStyle(.borderedProminent).tint(CFTheme.accent)
             }
             Link(destination: APIClient.botIosLoginURL) {
                 HStack {
                     Image(systemName: "paperplane.fill")
-                    Text("🔑 Botdan kodni olish (Telegram)")
+                    Text("🔑 Telegram Botdan kod olish")
                         .fontWeight(.bold)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(10)
-                .background(Color.blue.opacity(0.28))
-                .foregroundColor(.cyan)
-                .cornerRadius(10)
+                .background(Color.blue.opacity(0.22))
+                .foregroundColor(CFTheme.ice)
+                .cornerRadius(12)
             }
         }
-        .cfGlassCard(accent: CFTheme.ice)
+        .cfGlassCard(accent: CFTheme.accent)
     }
 
     private func profileCard(_ p: MyPlayerProfile) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 10) {
+                FACEITLevelBadge(level: faceitLevel(for: p.elo), size: 42)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.nickname).font(.title3.bold()).foregroundColor(.white)
-                    Text("ID \(p.cf_id) • #\(p.rank) • LVL \(p.level)").font(.caption).foregroundColor(.cyan)
+                    Text("ID \(p.cf_id) • #\(p.rank) • LVL \(faceitLevel(for: p.elo))").font(.caption).foregroundColor(CFTheme.ice)
                 }
                 Spacer()
-                Button("Chiqish") { api.logout() }.font(.caption.bold()).foregroundColor(.red)
+                Button("Chiqish") { api.logout() }.font(.caption.bold()).foregroundColor(CFTheme.loss)
             }
+            FACEITEloProgressBar(elo: p.elo)
             HStack(spacing: 12) {
                 statPill("ELO", "\(p.elo)")
                 statPill("W/L", "\(p.wins)/\(p.losses)")
