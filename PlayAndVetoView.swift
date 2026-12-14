@@ -3,12 +3,14 @@ import SwiftUI
 struct PlayAndVetoView: View {
     @ObservedObject var api: APIClient
     @Binding var lang: AppLang
+    @Environment(\.openURL) private var openURL
     @State private var selectedMode = "5v5"
     @State private var demoBanned: [String] = []
     @State private var roomCodeInput = ""
     @State private var scoreAInput = ""
     @State private var scoreBInput = ""
     @State private var chatInput = ""
+    @State private var lastAutoCopiedCode = ""
 
     private let pools: [String: [String]] = [
         "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
@@ -234,6 +236,22 @@ struct PlayAndVetoView: View {
                     if let rc = m.room_code, !rc.isEmpty {
                         Button("📋") { UIPasteboard.general.string = rc; api.showToast("📋 RoomCode nusxalandi!") }
                             .buttonStyle(.bordered)
+                    }
+                }
+                if let rc = m.room_code, !rc.isEmpty {
+                    Button("🚀 CounterFlame O‘yinni ochish") {
+                        UIPasteboard.general.string = rc
+                        api.showToast("🔑 RoomCode nusxalandi — CounterFlame ochilmoqda!")
+                        if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                    }
+                    .buttonStyle(.borderedProminent).tint(.green)
+                    .onAppear {
+                        if lastAutoCopiedCode != rc {
+                            lastAutoCopiedCode = rc
+                            UIPasteboard.general.string = rc
+                            api.showToast("🔑 RoomCode nusxalandi: \(rc)")
+                            if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                        }
                     }
                 }
                 if m.canSubmitResult {

@@ -75,13 +75,15 @@ struct FinderAndMatchesView: View {
             } else {
                 let tours = api.meState?.tournaments ?? api.feed?.tournaments ?? []
                 List(tours) { t in
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("🏆 \(t.title)").font(.headline).foregroundColor(.white)
                             Spacer()
-                            Text(t.status.uppercased()).font(.caption2.bold()).foregroundColor(.green)
+                            Text(t.status.uppercased()).font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Color.green.opacity(0.25)).foregroundColor(.green).cornerRadius(6)
                         }
-                        Text("🎮 \(t.mode) • 🎁 \(t.prize)").font(.caption).foregroundColor(.yellow)
+                        Text("🎮 \(t.mode) • 🎁 \(t.prize)").font(.caption.bold()).foregroundColor(.yellow)
+                        ProgressView(value: Double(t.reg_count ?? 0), total: Double(max(1, t.max_players))).tint(.orange)
                         HStack {
                             Text("👥 \(t.reg_count ?? 0)/\(t.max_players) • 🕒 \(t.start_text)")
                                 .font(.caption2).foregroundColor(.gray)
@@ -97,7 +99,8 @@ struct FinderAndMatchesView: View {
                             }
                         }
                     }
-                    .listRowBackground(Color.white.opacity(0.04))
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.white.opacity(0.05))
                 }
                 .listStyle(.plain)
                 .refreshable { await api.loadAll() }
