@@ -1,16 +1,16 @@
 import SwiftUI
 
 enum CFTheme {
-    static let bgDeep = Color(red: 0.024, green: 0.039, blue: 0.086)
-    static let bgSurface = Color(red: 0.059, green: 0.086, blue: 0.165)
-    static let bgSurface2 = Color(red: 0.090, green: 0.129, blue: 0.235)
-    static let accent = Color(red: 1.0, green: 0.353, blue: 0.122)      // #FF5A1F
-    static let accentWarm = Color(red: 1.0, green: 0.604, blue: 0.235)  // #FF9A3C
-    static let ice = Color(red: 0.490, green: 0.827, blue: 0.988)       // #7DD3FC
-    static let gold = Color(red: 1.0, green: 0.820, blue: 0.400)        // #FFD166
-    static let win = Color(red: 0.063, green: 0.725, blue: 0.506)       // #10B981
-    static let loss = Color(red: 0.937, green: 0.267, blue: 0.267)      // #EF4444
-    static let muted = Color(red: 0.561, green: 0.639, blue: 0.757)     // #8FA3C1
+    static let bgDeep = Color(red: 0.043, green: 0.051, blue: 0.071)     // #0B0D12 (FACEIT Obsidian)
+    static let bgSurface = Color(red: 0.071, green: 0.086, blue: 0.122)  // #12161F
+    static let bgSurface2 = Color(red: 0.102, green: 0.125, blue: 0.180) // #1A202E
+    static let accent = Color(red: 1.0, green: 0.333, blue: 0.0)         // #FF5500 (FACEIT Orange)
+    static let accentWarm = Color(red: 1.0, green: 0.541, blue: 0.149)   // #FF8A26
+    static let ice = Color(red: 0.490, green: 0.827, blue: 0.988)        // #7DD3FC
+    static let gold = Color(red: 1.0, green: 0.820, blue: 0.400)         // #FFD166
+    static let win = Color(red: 0.063, green: 0.725, blue: 0.506)        // #10B981
+    static let loss = Color(red: 0.937, green: 0.267, blue: 0.267)       // #EF4444
+    static let muted = Color(red: 0.561, green: 0.639, blue: 0.757)      // #8FA3C1
 
     static var background: some View {
         ZStack {
@@ -116,5 +116,70 @@ struct CFPrimaryButtonStyle: ButtonStyle {
             .shadow(color: (colors.first ?? CFTheme.accent).opacity(0.35), radius: 10, x: 0, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+    }
+}
+
+struct FACEITLevelBadge: View {
+    let level: Int
+    var size: CGFloat = 30
+
+    private var ringColor: Color {
+        switch level {
+        case 10: return Color(red: 0.96, green: 0.20, blue: 0.16)
+        case 8...9: return CFTheme.accent
+        case 4...7: return Color(red: 1.0, green: 0.78, blue: 0.16)
+        case 2...3: return Color(red: 0.18, green: 0.82, blue: 0.44)
+        default: return Color(red: 0.62, green: 0.66, blue: 0.73)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color(red: 0.09, green: 0.10, blue: 0.13))
+            Circle()
+                .trim(from: 0.12, to: 0.88)
+                .stroke(ringColor, style: StrokeStyle(lineWidth: max(2.4, size * 0.11), lineCap: .round))
+                .rotationEffect(.degrees(90))
+            Text("\(level)")
+                .font(.system(size: size * 0.44, weight: .black, design: .rounded))
+                .foregroundColor(ringColor)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+struct FACEITEloProgressBar: View {
+    let elo: Int
+
+    private var thresholds: [(Int, Int)] {
+        [(0, 500), (501, 750), (751, 900), (901, 1050), (1051, 1200), (1201, 1350), (1351, 1530), (1531, 1750), (1751, 2000), (2001, 2500)]
+    }
+
+    var body: some View {
+        let lvl = min(10, max(1, faceitLevel(for: elo)))
+        let bounds = thresholds[lvl - 1]
+        let span = max(1, bounds.1 - bounds.0)
+        let frac = min(1.0, max(0.05, Double(elo - bounds.0) / Double(span)))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("LVL \(lvl)")
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                    .foregroundColor(CFTheme.accentWarm)
+                Spacer()
+                Text("\(elo) / \(bounds.1) ELO")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundColor(CFTheme.muted)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule()
+                        .fill(LinearGradient(colors: [CFTheme.accent, CFTheme.accentWarm], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geo.size.width * frac)
+                }
+            }
+            .frame(height: 6)
+        }
     }
 }
