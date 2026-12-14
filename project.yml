@@ -42,6 +42,9 @@ targets:
     info:
       path: Info.plist
       properties:
+        NSPhotoLibraryUsageDescription: "Select an avatar photo for your FACEIT profile"
+        NSCameraUsageDescription: "Take a profile photo for CounterFlame FACEIT"
+        NSMicrophoneUsageDescription: "Voice chat with teammates during matches"
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: com.counterflame.faceit
