@@ -4,6 +4,7 @@ import PhotosUI
 struct KabinetView: View {
     @ObservedObject var api: APIClient
     @Binding var lang: AppLang
+    @AppStorage("cf_saved_cfid") private var savedCfId: String = ""
     @State private var codeInput = ""
     @State private var nickInput = ""
     @State private var cfIdInput = ""
@@ -108,6 +109,7 @@ struct KabinetView: View {
                 Task {
                     let act = authIsRegister ? "register" : "login"
                     if await api.webAuth(action: act, cfId: cfIdInput, nick: nickInput, password: passInput) {
+                        savedCfId = cfIdInput
                         passInput = ""
                     }
                 }
@@ -116,6 +118,22 @@ struct KabinetView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(CFPrimaryButtonStyle())
+
+            if let gUrl = URL(string: "\(APIClient.baseURL)/auth/google") {
+                Link(destination: gUrl) {
+                    HStack {
+                        Image(systemName: "globe")
+                        Text("🇬 Google orqali kirish / ro‘yxat")
+                            .fontWeight(.bold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(11)
+                    .background(Color.white.opacity(0.08))
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(CFTheme.ice.opacity(0.3), lineWidth: 1))
+                }
+            }
 
             Divider().background(Color.white.opacity(0.12))
 
@@ -146,6 +164,9 @@ struct KabinetView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.accent)
+        .onAppear {
+            if cfIdInput.isEmpty && !savedCfId.isEmpty { cfIdInput = savedCfId }
+        }
     }
 
     private func profileCard(_ p: MyPlayerProfile) -> some View {
@@ -251,6 +272,9 @@ struct KabinetView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.accent)
+        .onAppear {
+            if cfIdInput.isEmpty && !savedCfId.isEmpty { cfIdInput = savedCfId }
+        }
     }
 
     private var questCard: some View {
