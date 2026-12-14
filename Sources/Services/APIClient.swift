@@ -2,6 +2,8 @@ import Foundation
 import SwiftUI
 import AudioToolbox
 import UIKit
+import UserNotifications
+import AVFoundation
 import KeychainAccess
 
 @MainActor
@@ -27,6 +29,18 @@ final class APIClient: ObservableObject {
         if sessionToken.isEmpty, let saved = try? keychain.get("cf_ios_token"), !saved.isEmpty {
             sessionToken = saved
         }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+    }
+
+    func sendLocalNotification(title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let req = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(req)
     }
     @Published var feed: PublicFeedResponse?
     @Published var meState: WebAppStateResponse?
@@ -110,7 +124,11 @@ final class APIClient: ObservableObject {
                     lastAlertedMatchKey = alertKey
                     if m.status == "ready_check" || m.status == "live" || (m.status == "veto" && m.veto?.myTurn == true) {
                         AudioServicesPlaySystemSound(1007)
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        CFHaptics.notify(.success)
+                        let msg = m.status == "ready_check"
+                            ? "O‘yin topildi! 30 soniya ichida Tayyorman tugmasini bosing."
+                            : (m.status == "live" ? "Room Code: \(m.room_code ?? "Tayyor")" : "Sizning Map Veto navbatingiz!")
+                        sendLocalNotification(title: "⚔️ CounterFlame FACEIT", body: msg)
                     }
                 }
             } else {
