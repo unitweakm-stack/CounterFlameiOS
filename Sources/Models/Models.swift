@@ -66,6 +66,7 @@ struct TournamentItem: Codable, Identifiable {
     let start_text: String
     let status: String
     let joined: Bool?
+    let room_code: String?
     let bracket: [TourBracketMatch]?
 }
 
