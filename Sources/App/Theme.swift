@@ -1,4 +1,14 @@
 import SwiftUI
+import UIKit
+
+enum CFHaptics {
+    static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .medium) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+    static func notify(_ type: UINotificationFeedbackGenerator.FeedbackType) {
+        UINotificationFeedbackGenerator().notificationOccurred(type)
+    }
+}
 
 enum CFTheme {
     static let bgDeep = Color(red: 0.043, green: 0.051, blue: 0.071)     // #0B0D12 (FACEIT Obsidian)
