@@ -12,8 +12,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Prepare AppIcon
+        run: |
+          mkdir -p Assets.xcassets/AppIcon.appiconset
+          curl -sL https://counterflame-faceit.ciroylicopildi.workers.dev/avatar.jpg -o /tmp/ava.jpg
+          sips -z 1024 1024 -s format png /tmp/ava.jpg --out Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          printf '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' > Assets.xcassets/AppIcon.appiconset/Contents.json
+
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip
+          unzip -q xcodegen.zip -d /tmp/xg
+          sudo cp /tmp/xg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate
