@@ -115,6 +115,36 @@ final class APIClient: ObservableObject {
         }
     }
 
+    func webAuth(action: String, cfId: String, nick: String, password: String) async -> Bool {
+        guard let url = URL(string: "\(Self.baseURL)/api/webapp/auth") else { return false }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "action": action,
+            "cfId": cfId,
+            "nick": nick,
+            "password": password
+        ])
+        do {
+            let (data, _) = try await URLSession.shared.data(for: req)
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if (obj["ok"] as? Bool) == true, let tok = obj["webToken"] as? String {
+                    self.sessionToken = tok
+                    await self.loadAll()
+                    let bonus = (obj["startBonus"] as? Bool) == true
+                    showToast(bonus ? "✅ Profil ochildi! 🎁 START BONUS berildi!" : "✅ Xush kelibsiz!")
+                    return true
+                }
+                showToast((obj["error"] as? String) ?? "Xatolik")
+                return false
+            }
+        } catch {
+            showToast("Tarmoq xatosi")
+        }
+        return false
+    }
+
     func logout() {
         sessionToken = ""
         meState = nil
