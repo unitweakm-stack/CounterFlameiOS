@@ -165,7 +165,7 @@ struct FinderAndMatchesView: View {
                 }
                 .cfGlassCard(accent: CFTheme.accent)
 
-                if let a = cmpA, let b = cmpB {
+                if let a = cmpA?.player, let b = cmpB?.player {
                     compareCard(a: a, b: b)
                 } else if !isComparing && (!cmpIdA.isEmpty || !cmpIdB.isEmpty) && (cmpA == nil || cmpB == nil) {
                     Text("Ikkala o'yinchi CF ID sini kiriting va Solishtirish tugmasini bosing")
@@ -187,8 +187,8 @@ struct FinderAndMatchesView: View {
             async let resA = api.fetchPlayerDetail(cfId: aId)
             async let resB = api.fetchPlayerDetail(cfId: bId)
             let (pa, pb) = await (resA, resB)
-            cmpA = pa?.player
-            cmpB = pb?.player
+            cmpA = pa
+            cmpB = pb
             isComparing = false
         }
     }
@@ -218,7 +218,7 @@ struct FinderAndMatchesView: View {
             compareRow("ELO", valA: a.elo, valB: b.elo, suffix: "")
             compareRow("Winrate", valA: wrA, valB: wrB, suffix: "%")
             compareRow("G'alaba", valA: a.wins, valB: b.wins, suffix: "W")
-            compareRow("Streak", valA: a.streak ?? 0, valB: b.streak ?? 0, suffix: "🔥")
+            compareRow("Streak", valA: a.streak, valB: b.streak, suffix: "🔥")
             compareRow("Trust", valA: a.trust_score ?? 100, valB: b.trust_score ?? 100, suffix: "%")
         }
         .cfGlassCard(accent: CFTheme.ice)
