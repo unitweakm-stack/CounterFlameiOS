@@ -125,6 +125,40 @@ struct PlayAndVetoView: View {
         .cfGlassCard(accent: CFTheme.ice)
     }
 
+    private func smartWinOddsBar(_ m: ActiveMatchState) -> some View {
+        let sumA = m.teamA.reduce(0) { $0 + $1.elo }
+        let sumB = m.teamB.reduce(0) { $0 + $1.elo }
+        let avgA = Double(sumA) / Double(max(1, m.teamA.count))
+        let avgB = Double(sumB) / Double(max(1, m.teamB.count))
+        let probA = 1.0 / (1.0 + pow(10.0, (avgB - avgA) / 400.0))
+        let pctA = Int(round(probA * 100.0))
+        let pctB = 100 - pctA
+        let winDelta = max(10, min(40, Int(round(50.0 * (1.0 - probA)))))
+        let lossDelta = max(10, min(40, 50 - winDelta))
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text("🧠 Smart Balans: 🔵 \(pctA)% vs 🟠 \(pctB)%")
+                    .font(.caption2.bold())
+                    .foregroundColor(CFTheme.ice)
+                Spacer()
+                Text("+\(winDelta) / -\(lossDelta) ELO")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundColor(CFTheme.gold)
+            }
+            GeometryReader { g in
+                HStack(spacing: 0) {
+                    Rectangle().fill(CFTheme.ice).frame(width: g.size.width * probA)
+                    Rectangle().fill(CFTheme.accent)
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 5)
+        }
+        .padding(8)
+        .background(Color.white.opacity(0.04))
+        .cornerRadius(10)
+    }
+
     private func liveMatchView(_ m: ActiveMatchState) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -158,6 +192,8 @@ struct PlayAndVetoView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
+
+            smartWinOddsBar(m)
 
             if m.status == "ready_check" {
                 Text("Ready: \(m.acceptedCount) / \(m.totalPlayers) • ⏱ \(m.secondsLeft)s")
@@ -316,6 +352,8 @@ struct PlayAndVetoView: View {
                 }
             }
             .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
+
+            smartWinOddsBar(m)
         }
         .cfGlassCard(accent: CFTheme.accent)
     }
