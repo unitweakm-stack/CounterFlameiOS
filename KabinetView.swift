@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 struct KabinetView: View {
     @ObservedObject var api: APIClient
@@ -10,6 +11,8 @@ struct KabinetView: View {
     @State private var joinTag = ""
     @State private var cheatTarget = ""
     @State private var cheatReason = ""
+    @State private var appealNote = ""
+    @State private var pickedPhoto: PhotosPickerItem?
 
     var body: some View {
         ScrollView {
@@ -27,48 +30,57 @@ struct KabinetView: View {
                     privacyCard
                     cheatCard
                 } else {
-                    VStack(spacing: 10) {
-                        Text("⚡ Profilingiz topilmadi").font(.headline).foregroundColor(.white)
-                        Link("🤖 Botda ro‘yxatdan o‘ting", destination: APIClient.botPlayURL)
-                            .buttonStyle(.borderedProminent)
+                    VStack(spacing: 12) {
+                        Text("⚡ FACEIT profil yaratish").font(.headline).foregroundColor(.white)
+                        Text("⚠️ O‘yinda kamida 100+ soat o‘ynagan bo‘lishingiz shart — adminlar tekshiradi.")
+                            .font(.caption).foregroundColor(.yellow)
+                        Button("🚀 1-bosishda Ro‘yxatdan o‘tish") {
+                            Task {
+                                let r = await api.callAction(["action": "register_start"])
+                                if r?.ok == true { api.showToast("✅ Profil yaratildi!") }
+                            }
+                        }.buttonStyle(.borderedProminent).tint(.orange)
                     }
-                    .padding()
+                    .padding().background(Color.white.opacity(0.06)).cornerRadius(16)
                 }
             }
             .padding()
         }
         .refreshable { await api.loadMeState() }
+        .onChange(of: pickedPhoto) { newItem in
+            guard let item = newItem else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let uiImg = UIImage(data: data),
+                   let jpg = uiImg.jpegData(compressionQuality: 0.55) {
+                    let b64 = "data:image/jpeg;base64," + jpg.base64EncodedString()
+                    let r = await api.callAction(["action": "save_avatar", "avatar": b64])
+                    if r?.ok == true { api.showToast("✅ Avatar yangilandi!") }
+                }
+            }
+        }
     }
 
     private var loginCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("🔐 Telegram orqali kirish")
-                .font(.headline.bold())
-                .foregroundColor(.white)
+            Text("🔐 Telegram orqali kirish").font(.headline.bold()).foregroundColor(.white)
             Text("Botda /ios buyrug‘ini yuboring va 6 xonali kodni shu yerga kiriting:")
-                .font(.caption)
-                .foregroundColor(.gray)
+                .font(.caption).foregroundColor(.gray)
             HStack {
                 TextField("6 xonali kod (123456)", text: $codeInput)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
                 Button("🚀 Kirish") {
                     Task {
-                        if await api.loginWithCode(codeInput) {
-                            codeInput = ""
-                        }
+                        if await api.loginWithCode(codeInput) { codeInput = "" }
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
+                .buttonStyle(.borderedProminent).tint(.orange)
             }
             Link("🤖 Botni ochish (@faceitcounterflamebot)", destination: APIClient.botPlayURL)
-                .font(.caption.bold())
-                .foregroundColor(.cyan)
+                .font(.caption.bold()).foregroundColor(.cyan)
         }
-        .padding()
-        .background(Color.white.opacity(0.06))
-        .cornerRadius(16)
+        .padding().background(Color.white.opacity(0.06)).cornerRadius(16)
     }
 
     private func profileCard(_ p: MyPlayerProfile) -> some View {
@@ -79,9 +91,7 @@ struct KabinetView: View {
                     Text("ID \(p.cf_id) • #\(p.rank) • LVL \(p.level)").font(.caption).foregroundColor(.cyan)
                 }
                 Spacer()
-                Button("Chiqish") { api.logout() }
-                    .font(.caption.bold())
-                    .foregroundColor(.red)
+                Button("Chiqish") { api.logout() }.font(.caption.bold()).foregroundColor(.red)
             }
             HStack(spacing: 12) {
                 statPill("ELO", "\(p.elo)")
@@ -92,19 +102,23 @@ struct KabinetView: View {
             HStack {
                 TextField("Yangi Nick...", text: $nickInput).textFieldStyle(.roundedBorder)
                 Button("✏️ Saqlash") {
-                    let n = nickInput
-                    nickInput = ""
+                    let n = nickInput; nickInput = ""
                     Task {
                         let r = await api.callAction(["action": "edit_nick", "nick": n])
                         if r?.ok == true { api.showToast("✅ Nick yangilandi!") }
                     }
-                }
-                .buttonStyle(.borderedProminent)
+                }.buttonStyle(.borderedProminent)
+            }
+            HStack {
+                PhotosPicker(selection: $pickedPhoto, matching: .images) {
+                    Label("📷 Rasm qo‘yish", systemImage: "photo")
+                }.buttonStyle(.bordered)
+                Button("🗑 Rasm o‘chirish") {
+                    Task { await api.callAction(["action": "save_avatar", "avatar": ""]) }
+                }.buttonStyle(.bordered).tint(.red)
             }
         }
-        .padding()
-        .background(Color.white.opacity(0.06))
-        .cornerRadius(16)
+        .padding().background(Color.white.opacity(0.06)).cornerRadius(16)
     }
 
     private var questCard: some View {
@@ -122,8 +136,7 @@ struct KabinetView: View {
                         let r = await api.callAction(["action": "claim_quest"])
                         if r?.ok == true { api.showToast("🎁 Mukofot berildi!") }
                     }
-                }
-                .buttonStyle(.borderedProminent).tint(.green)
+                }.buttonStyle(.borderedProminent).tint(.green)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,12 +154,8 @@ struct KabinetView: View {
                         Text("\(du.opponent_nick) (\(du.mode)) • \(du.opponent_elo) ELO").font(.caption).foregroundColor(.white)
                         Spacer()
                         if du.incoming {
-                            Button("✅") {
-                                Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": true]) }
-                            }.buttonStyle(.borderedProminent).tint(.green)
-                            Button("✖") {
-                                Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": false]) }
-                            }.buttonStyle(.borderedProminent).tint(.red)
+                            Button("✅") { Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": true]) } }.buttonStyle(.borderedProminent).tint(.green)
+                            Button("✖") { Task { await api.callAction(["action": "respond_duel", "duelId": du.id, "accept": false]) } }.buttonStyle(.borderedProminent).tint(.red)
                         } else {
                             Text("⏳").font(.caption).foregroundColor(.gray)
                         }
@@ -162,8 +171,7 @@ struct KabinetView: View {
         let xp = bp?.xp ?? 0
         let claimed = bp?.claimed ?? []
         return VStack(alignment: .leading, spacing: 8) {
-            Text("🎟 Season #\(bp?.season ?? 1) Battle Pass (\(xp)/1000 XP)")
-                .font(.headline).foregroundColor(.white)
+            Text("🎟 Season #\(bp?.season ?? 1) Battle Pass (\(xp)/1000 XP)").font(.headline).foregroundColor(.white)
             ProgressView(value: Double(min(xp, 1000)), total: 1000).tint(.orange)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -183,55 +191,6 @@ struct KabinetView: View {
                             Text("🔒 T\(tr)").font(.caption).padding(8).background(Color.white.opacity(0.06)).cornerRadius(8).foregroundColor(.gray)
                         }
                     }
-                }
-            }
-        }
-        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
-    }
-
-    private func referralCard(_ p: MyPlayerProfile) -> some View {
-        let rf = api.meState?.referrals
-        let link = "https://t.me/faceitcounterflamebot?start=ref_\(p.cf_id)"
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("🎁 Referral (\(rf?.invited ?? 0) do‘st • \(rf?.rewarded ?? 0) bonus)")
-                .font(.headline).foregroundColor(.white)
-            Text(link).font(.caption2).foregroundColor(.cyan).lineLimit(1)
-            Button("📋 Havolani nusxalash") {
-                UIPasteboard.general.string = link
-                api.showToast("📋 Nusxalandi!")
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
-    }
-
-    private var teamCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let tm = api.meState?.myTeam {
-                Text("👥 Jamoa: [\(tm.tag)] \(tm.name) (\(tm.elo) ELO)")
-                    .font(.headline).foregroundColor(.white)
-                ForEach(tm.members) { mb in
-                    Text("\(mb.role == "captain" ? "👑" : "•") \(mb.nickname) • \(mb.elo) ELO")
-                        .font(.caption).foregroundColor(.gray)
-                }
-                Button("❌ Jamoadan chiqish") {
-                    Task { await api.callAction(["action": "team_leave"]) }
-                }.buttonStyle(.borderedProminent).tint(.red)
-            } else {
-                Text("👥 Jamoa / Klan").font(.headline).foregroundColor(.white)
-                HStack {
-                    TextField("Nomi", text: $teamName).textFieldStyle(.roundedBorder)
-                    TextField("TAG", text: $teamTag).textFieldStyle(.roundedBorder).frame(width: 70)
-                    Button("➕") {
-                        Task { await api.callAction(["action": "team_create", "name": teamName, "tag": teamTag]) }
-                    }.buttonStyle(.borderedProminent)
-                }
-                HStack {
-                    TextField("Tag orqali kirish", text: $joinTag).textFieldStyle(.roundedBorder)
-                    Button("🔗 Kirish") {
-                        Task { await api.callAction(["action": "team_join", "tag": joinTag]) }
-                    }.buttonStyle(.borderedProminent)
                 }
             }
         }
@@ -258,12 +217,60 @@ struct KabinetView: View {
                     HStack {
                         Text("\(f.nickname) • \(f.elo) ELO").font(.caption).foregroundColor(.white)
                         Spacer()
+                        Button("🎮") {
+                            Task {
+                                let r = await api.callAction(["action": "friend_invite_play", "targetCfId": f.cf_id, "mode": "2v2"])
+                                if r?.ok == true { api.showToast("🎮 O‘yin taklifi yuborildi!") }
+                            }
+                        }.buttonStyle(.borderedProminent).tint(.blue)
                         Button("✖") { Task { await api.callAction(["action": "friend_action", "op": "remove", "targetCfId": f.cf_id]) } }.buttonStyle(.bordered)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private func referralCard(_ p: MyPlayerProfile) -> some View {
+        let rf = api.meState?.referrals
+        let link = "https://t.me/faceitcounterflamebot?start=ref_\(p.cf_id)"
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("🎁 Referral (\(rf?.invited ?? 0) do‘st • \(rf?.rewarded ?? 0) bonus)").font(.headline).foregroundColor(.white)
+            Text(link).font(.caption2).foregroundColor(.cyan).lineLimit(1)
+            Button("📋 Havolani nusxalash") {
+                UIPasteboard.general.string = link
+                api.showToast("📋 Nusxalandi!")
+            }.buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var teamCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let tm = api.meState?.myTeam {
+                Text("👥 Jamoa: [\(tm.tag)] \(tm.name) (\(tm.elo) ELO)").font(.headline).foregroundColor(.white)
+                ForEach(tm.members) { mb in
+                    Text("\(mb.role == "captain" ? "👑" : "•") \(mb.nickname) • \(mb.elo) ELO").font(.caption).foregroundColor(.gray)
+                }
+                Button("❌ Jamoadan chiqish") { Task { await api.callAction(["action": "team_leave"]) } }
+                    .buttonStyle(.borderedProminent).tint(.red)
+            } else {
+                Text("👥 Jamoa / Klan").font(.headline).foregroundColor(.white)
+                HStack {
+                    TextField("Nomi", text: $teamName).textFieldStyle(.roundedBorder)
+                    TextField("TAG", text: $teamTag).textFieldStyle(.roundedBorder).frame(width: 70)
+                    Button("➕") { Task { await api.callAction(["action": "team_create", "name": teamName, "tag": teamTag]) } }
+                        .buttonStyle(.borderedProminent)
+                }
+                HStack {
+                    TextField("Tag orqali kirish", text: $joinTag).textFieldStyle(.roundedBorder)
+                    Button("🔗 Kirish") { Task { await api.callAction(["action": "team_join", "tag": joinTag]) } }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
         .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
     }
 
@@ -285,7 +292,8 @@ struct KabinetView: View {
     }
 
     private var cheatCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let cases = api.meState?.reportCases ?? []
+        return VStack(alignment: .leading, spacing: 8) {
             Text("🚨 Anti-Cheat Shikoyat").font(.headline).foregroundColor(.white)
             TextField("Chiter CF ID", text: $cheatTarget).textFieldStyle(.roundedBorder)
             TextField("Sabab (wallhack, aimbot...)", text: $cheatReason).textFieldStyle(.roundedBorder)
@@ -297,6 +305,26 @@ struct KabinetView: View {
                     if r?.ok == true { api.showToast("✅ Shikoyat yuborildi!") }
                 }
             }.buttonStyle(.borderedProminent).tint(.red)
+
+            ForEach(cases) { rc in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("#AC\(rc.id) • \(rc.status) • \(rc.target_cf_id)").font(.caption.bold()).foregroundColor(.yellow)
+                    Text(rc.note).font(.caption2).foregroundColor(.white)
+                    if ["confirmed", "dismissed"].contains(rc.status), rc.appeal_status == nil {
+                        HStack {
+                            TextField("Apellyatsiya...", text: $appealNote).textFieldStyle(.roundedBorder)
+                            Button("⚖️") {
+                                let n = appealNote; appealNote = ""
+                                Task {
+                                    let r = await api.callAction(["action": "appeal_report", "reportId": rc.id, "note": n])
+                                    if r?.ok == true { api.showToast("⚖️ Apellyatsiya yuborildi!") }
+                                }
+                            }.buttonStyle(.bordered)
+                        }
+                    }
+                }
+                .padding(8).background(Color.white.opacity(0.04)).cornerRadius(8)
+            }
         }
         .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
     }

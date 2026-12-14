@@ -100,8 +100,7 @@ struct PlayAndVetoView: View {
             Text("\(q.cur) / \(q.need) • ⏱ \(q.elapsed)s")
                 .font(.title3.bold())
                 .foregroundColor(.white)
-            ProgressView()
-                .tint(.orange)
+            ProgressView().tint(.orange)
             Button(role: .destructive) {
                 Task { await api.callAction(["action": "queue_leave"]) }
             } label: {
@@ -133,6 +132,24 @@ struct PlayAndVetoView: View {
                     .foregroundColor(.orange)
                     .cornerRadius(8)
             }
+
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("🔵 TEAM A").font(.caption2.bold()).foregroundColor(.cyan)
+                    ForEach(m.teamA) { p in
+                        Text("\(p.nick) (\(p.elo))").font(.caption2).foregroundColor(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("🟠 TEAM B").font(.caption2.bold()).foregroundColor(.orange)
+                    ForEach(m.teamB) { p in
+                        Text("\(p.nick) (\(p.elo))").font(.caption2).foregroundColor(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
 
             if m.status == "ready_check" {
                 Text("Ready: \(m.acceptedCount) / \(m.totalPlayers) • ⏱ \(m.secondsLeft)s")
@@ -184,6 +201,14 @@ struct PlayAndVetoView: View {
 
             if m.status == "lobby" {
                 Text("🗺 Map: \(m.map_name ?? "—")").font(.headline).foregroundColor(.cyan)
+                HStack {
+                    Button("🏠 Men ochaman") {
+                        Task { await api.callAction(["action": "claim_host", "matchId": m.id]) }
+                    }.buttonStyle(.borderedProminent).tint(.cyan)
+                    Button("🔄 Host almashtirish") {
+                        Task { await api.callAction(["action": "pass_host", "matchId": m.id]) }
+                    }.buttonStyle(.bordered)
+                }
                 if m.isHost || m.isCaptain {
                     HStack {
                         TextField("RoomCode (masalan: CF1234)", text: $roomCodeInput)
@@ -200,9 +225,16 @@ struct PlayAndVetoView: View {
             }
 
             if m.status == "live" {
-                Text("🗺 \(m.map_name ?? "") • 🔑 Room: \(m.room_code ?? "—")")
-                    .font(.subheadline.bold())
-                    .foregroundColor(.yellow)
+                HStack {
+                    Text("🗺 \(m.map_name ?? "") • 🔑 \(m.room_code ?? "—")")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.yellow)
+                    Spacer()
+                    if let rc = m.room_code, !rc.isEmpty {
+                        Button("📋") { UIPasteboard.general.string = rc; api.showToast("📋 RoomCode nusxalandi!") }
+                            .buttonStyle(.bordered)
+                    }
+                }
                 if m.canSubmitResult {
                     HStack {
                         TextField("Team A", text: $scoreAInput).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
@@ -219,6 +251,29 @@ struct PlayAndVetoView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
+                    }
+                }
+                HStack {
+                    if m.canDispute == true {
+                        Button("⚖️ Dispute") {
+                            Task { await api.callAction(["action": "open_dispute", "matchId": m.id]) }
+                        }.buttonStyle(.borderedProminent).tint(.orange)
+                    }
+                    Button("🔄 Rehost") {
+                        Task { await api.callAction(["action": "vote_rehost", "matchId": m.id]) }
+                    }.buttonStyle(.bordered)
+                }
+            }
+
+            if m.kickEligible == true {
+                Text("👢 Vote-Kick (\(m.kickVotes ?? 0)/\(m.kickMin ?? 2))").font(.caption.bold()).foregroundColor(.red)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(m.teamA + m.teamB) { pl in
+                            Button("Kick \(pl.nick)") {
+                                Task { await api.callAction(["action": "kick_vote", "matchId": m.id, "targetCfId": pl.cfId]) }
+                            }.font(.caption2).buttonStyle(.bordered).tint(.red)
+                        }
                     }
                 }
             }

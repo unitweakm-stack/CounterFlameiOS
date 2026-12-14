@@ -66,6 +66,18 @@ struct TournamentItem: Codable, Identifiable {
     let start_text: String
     let status: String
     let joined: Bool?
+    let bracket: [TourBracketMatch]?
+}
+
+struct TourBracketMatch: Codable, Identifiable {
+    let id: Int
+    let round_num: Int
+    let player_a_tg: String
+    let player_a_nick: String
+    let player_b_tg: String
+    let player_b_nick: String
+    let winner_tg: String?
+    let status: String
 }
 
 struct TeamItem: Codable, Identifiable {
@@ -165,6 +177,9 @@ struct AdminOverviewData: Codable {
     let disputes: [AdminDisputeMatch]?
     let live: [AdminDisputeMatch]?
     let reports: [AdminReportItem]?
+    let appeals: [AdminAppealItem]?
+    let tournaments: [TournamentItem]?
+    let extraAdmins: [ExtraAdminItem]?
 }
 
 struct AdminStatsObj: Codable {
@@ -193,6 +208,20 @@ struct AdminReportItem: Codable, Identifiable {
     let reporter_nick: String?
     let note: String
     let status: String
+}
+
+struct AdminAppealItem: Codable, Identifiable {
+    let id: Int
+    let report_id: Int
+    let appellant_nick: String?
+    let note: String
+    let status: String
+}
+
+struct ExtraAdminItem: Codable, Identifiable {
+    var id: String { telegram_id }
+    let telegram_id: String
+    let label: String
 }
 
 struct WebAppStateResponse: Codable {
@@ -229,6 +258,7 @@ struct MyReportCase: Codable, Identifiable {
     let note: String
     let status: String
     let review_note: String?
+    let appeal_status: String?
 }
 
 struct ProfilePrivacySettings: Codable {
@@ -280,6 +310,10 @@ struct ActiveMatchState: Codable {
     let isCaptain: Bool
     let isHost: Bool
     let canSubmitResult: Bool
+    let canDispute: Bool?
+    let kickEligible: Bool?
+    let kickVotes: Int?
+    let kickMin: Int?
     let myReport: String?
     let veto: VetoState?
     let teamA: [MatchRosterPlayer]

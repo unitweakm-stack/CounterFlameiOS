@@ -7,7 +7,7 @@ settings:
   base:
     PRODUCT_NAME: CounterFlameFACEIT
     MARKETING_VERSION: "1.4.1"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.9"
     INFOPLIST_KEY_CFBundleDisplayName: "CF FACEIT"
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
@@ -21,9 +21,11 @@ targets:
       - path: .
         includes:
           - "**/*.swift"
+          - "Assets.xcassets"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.counterflame.faceit
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
         CODE_SIGN_IDENTITY: ""
