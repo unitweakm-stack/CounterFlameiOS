@@ -39,6 +39,14 @@ targets:
       - package: Kingfisher
       - package: ConfettiSwiftUI
       - package: KeychainAccess
+    info:
+      path: Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: com.counterflame.faceit
+            CFBundleURLSchemes:
+              - counterflame
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.counterflame.faceit
