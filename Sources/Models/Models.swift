@@ -102,6 +102,7 @@ struct PlayerDetailResponse: Codable {
     let player: PlayerDetail?
     let social: SocialInfo?
     let mapStats: [MapStat]?
+    let achievements: [AchievementBadge]?
     let recent: [RecentMatch]?
 }
 
@@ -246,6 +247,29 @@ struct WebAppStateResponse: Codable {
     let referrals: ReferralState?
     let duels: [DuelItem]?
     let faceitAnalytics: FaceitAnalyticsState?
+    let myParty: MyPartyState?
+    let achievements: [AchievementBadge]?
+}
+
+struct PartyMember: Codable, Identifiable {
+    var id: String { cfId }
+    let nick: String
+    let cfId: String
+    let elo: Int
+}
+
+struct MyPartyState: Codable {
+    let code: String
+    let isLeader: Bool
+    let members: [PartyMember]
+}
+
+struct AchievementBadge: Codable, Identifiable {
+    let id: String
+    let icon: String
+    let title: String
+    let desc: String
+    let unlocked: Bool
 }
 
 struct FaceitAnalyticsState: Codable {
