@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import Charts
 
 struct KabinetView: View {
     @ObservedObject var api: APIClient
@@ -25,6 +26,7 @@ struct KabinetView: View {
                     loginCard
                 } else if let p = api.meState?.player {
                     profileCard(p)
+                    achievementsCard
                     analyticsCard(p)
                     questCard
                     spinCard
@@ -209,32 +211,77 @@ struct KabinetView: View {
         .cfGlassCard(accent: CFTheme.ice)
     }
 
+    private var achievementsCard: some View {
+        let badges = api.meState?.achievements ?? []
+        return Group {
+            if !badges.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("🏅 YUTUQLAR (ACHIEVEMENTS)")
+                        .font(.caption.bold())
+                        .foregroundColor(CFTheme.gold)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(badges) { b in
+                                VStack(spacing: 3) {
+                                    Text(b.icon).font(.title3)
+                                    Text(b.title).font(.system(size: 10, weight: .bold)).foregroundColor(b.unlocked ? .white : .secondary)
+                                    Text(b.desc).font(.system(size: 9)).foregroundColor(b.unlocked ? CFTheme.gold : .secondary.opacity(0.6))
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(b.unlocked ? CFTheme.gold.opacity(0.14) : Color.white.opacity(0.03))
+                                .cornerRadius(12)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .stroke(b.unlocked ? CFTheme.gold.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1)
+                                )
+                                .opacity(b.unlocked ? 1.0 : 0.45)
+                            }
+                        }
+                    }
+                }
+                .cfGlassCard(accent: CFTheme.gold)
+            }
+        }
+    }
+
     private func analyticsCard(_ p: MyPlayerProfile) -> some View {
         let fa = api.meState?.faceitAnalytics
         let pts = (fa?.eloHistory.count ?? 0) >= 2 ? (fa?.eloHistory ?? [p.elo, p.elo]) : [p.elo, p.elo]
-        let minE = Double((pts.min() ?? p.elo) - 15)
-        let maxE = Double((pts.max() ?? p.elo) + 15)
-        let span = max(10.0, maxE - minE)
+        let minE = (pts.min() ?? p.elo) - 15
+        let maxE = (pts.max() ?? p.elo) + 15
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("📈 ELO Grafigi & Xaritalar").font(.headline.bold()).foregroundColor(.white)
                 Spacer()
                 CFPillBadge(text: "🏅 \(fa?.division ?? "Silver")", color: CFTheme.gold)
             }
-            GeometryReader { geo in
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))
-                    Path { path in
-                        for (idx, val) in pts.enumerated() {
-                            let x = geo.size.width * CGFloat(idx) / CGFloat(max(1, pts.count - 1))
-                            let y = geo.size.height * (1.0 - CGFloat((Double(val) - minE) / span))
-                            if idx == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
-                        }
-                    }
-                    .stroke(CFTheme.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            Chart {
+                ForEach(Array(pts.enumerated()), id: \.offset) { idx, val in
+                    AreaMark(
+                        x: .value("Match", idx + 1),
+                        y: .value("ELO", val)
+                    )
+                    .foregroundStyle(
+                        LinearGradient(colors: [CFTheme.accent.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
+                    )
+                    LineMark(
+                        x: .value("Match", idx + 1),
+                        y: .value("ELO", val)
+                    )
+                    .foregroundStyle(CFTheme.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    PointMark(
+                        x: .value("Match", idx + 1),
+                        y: .value("ELO", val)
+                    )
+                    .foregroundStyle(CFTheme.gold)
+                    .symbolSize(24)
                 }
             }
-            .frame(height: 64)
+            .chartYScale(domain: minE...maxE)
+            .chartXAxis(.hidden)
+            .frame(height: 92)
 
             if let rec = fa?.recentMatches, !rec.isEmpty {
                 HStack(spacing: 5) {

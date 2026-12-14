@@ -13,6 +13,7 @@ struct PlayAndVetoView: View {
     @State private var chatInput = ""
     @State private var lastAutoCopiedCode = ""
     @State private var showNotifSheet = false
+    @State private var partyCodeInput = ""
 
     private let pools: [String: [String]] = [
         "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
@@ -31,6 +32,7 @@ struct PlayAndVetoView: View {
                     queueCard(q)
                 } else {
                     matchmakingCards
+                    partyLobbyCard
                     demoVetoSection
                 }
             }
@@ -39,6 +41,11 @@ struct PlayAndVetoView: View {
         .refreshable { await api.loadAll() }
         .sheet(isPresented: $showNotifSheet) {
             notificationCenterSheet
+        }
+        .overlay {
+            if let m = api.meState?.activeMatch, m.status == "ready_check", !m.accepted {
+                readyCheckOverlay(m)
+            }
         }
     }
 
@@ -74,6 +81,102 @@ struct PlayAndVetoView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.accent)
+    }
+
+    private var partyLobbyCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("👥 PARTY LOBBY (DO‘STLAR BILAN)")
+                    .font(.caption.bold())
+                    .foregroundColor(CFTheme.ice)
+                Spacer()
+                if let party = api.meState?.myParty {
+                    CFPillBadge(text: "KOD: \(party.code)", color: CFTheme.gold)
+                }
+            }
+            if let party = api.meState?.myParty {
+                ForEach(party.members) { mb in
+                    HStack {
+                        Text(mb.nick).font(.subheadline.bold()).foregroundColor(.white)
+                        Text("ID \(mb.cfId)").font(.caption2.monospaced()).foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(mb.elo) ELO").font(.caption.bold()).foregroundColor(CFTheme.accentWarm)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Button("📋 Kodni nusxalash") {
+                        UIPasteboard.general.string = party.code
+                        CFHaptics.notify(.success)
+                        api.showToast("📋 Party kodi nusxalandi: \(party.code)")
+                    }.buttonStyle(.bordered).tint(CFTheme.ice)
+                    Spacer()
+                    Button("🚪 Chiqish") {
+                        Task { await api.callAction(["action": "party_leave"]) }
+                    }.buttonStyle(.bordered).tint(.red)
+                }
+            } else if api.isLoggedIn {
+                HStack(spacing: 8) {
+                    Button("➕ Party yaratish") {
+                        Task { await api.callAction(["action": "party_create"]) }
+                    }.buttonStyle(.borderedProminent).tint(CFTheme.ice)
+                    TextField("Party kodi", text: $partyCodeInput)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Kirish") {
+                        let c = partyCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+                        guard !c.isEmpty else { return }
+                        Task {
+                            await api.callAction(["action": "party_join", "code": c])
+                            partyCodeInput = ""
+                        }
+                    }.buttonStyle(.bordered).tint(CFTheme.accent)
+                }
+            } else {
+                Text("Party ochish uchun Kabinetdan hisobingizga kiring.")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .cfGlassCard(accent: CFTheme.ice)
+    }
+
+    private func readyCheckOverlay(_ m: ActiveMatchState) -> some View {
+        ZStack {
+            Color.black.opacity(0.88).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text("⚡ MATCH FOUND!")
+                    .font(.largeTitle.weight(.black))
+                    .foregroundColor(CFTheme.accent)
+                Text("\(m.mode.uppercased()) • #F\(m.id)")
+                    .font(.headline.monospaced())
+                    .foregroundColor(.white)
+                HStack(spacing: 6) {
+                    ForEach(0..<max(1, m.totalPlayers), id: \.self) { idx in
+                        Circle()
+                            .fill(idx < m.acceptedCount ? CFTheme.win : Color.white.opacity(0.2))
+                            .frame(width: 14, height: 14)
+                    }
+                }
+                Text("\(m.acceptedCount) / \(m.totalPlayers) tayyor")
+                    .font(.subheadline.bold())
+                    .foregroundColor(CFTheme.ice)
+                Button {
+                    CFHaptics.notify(.success)
+                    Task { await api.callAction(["action": "match_accept", "matchId": m.id]) }
+                } label: {
+                    Text("✅ TAYYORMAN (ACCEPT)")
+                        .font(.headline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(CFTheme.win)
+                .padding(.horizontal, 28)
+            }
+            .padding(24)
+            .background(CFTheme.bgSurface)
+            .cornerRadius(24)
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(CFTheme.accent, lineWidth: 2))
+            .padding(20)
+        }
     }
 
     private var unreadNotifCount: Int {
