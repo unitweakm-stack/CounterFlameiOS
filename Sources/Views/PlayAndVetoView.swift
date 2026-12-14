@@ -43,7 +43,7 @@ struct PlayAndVetoView: View {
             notificationCenterSheet
         }
         .overlay {
-            if let m = api.meState?.activeMatch, m.status == "ready_check", !m.accepted {
+            if let m = api.meState?.activeMatch, m.status == "ready_check", !m.iAccepted {
                 readyCheckOverlay(m)
             }
         }

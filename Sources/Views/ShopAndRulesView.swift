@@ -195,7 +195,7 @@ struct ShopAndRulesView: View {
             }
             Button("Bekor", role: .cancel) {}
         }
-        .confettiCannon(counter: $confettiCount, num: 25, radius: 300)
+        .confettiCannon(trigger: $confettiCount, num: 25, radius: 300)
     }
 
     private func isEquipped(_ it: CosmeticPreviewItem) -> Bool {
