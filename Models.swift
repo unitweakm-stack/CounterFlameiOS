@@ -166,6 +166,7 @@ struct ActionResponse: Codable {
     let error: String?
     let nick: String?
     let invoiceUrl: String?
+    let reward: String?
     let myVote: Int?
     let overview: AdminOverviewData?
 }
@@ -239,6 +240,7 @@ struct WebAppStateResponse: Codable {
     let tournaments: [TournamentItem]?
     let myTeam: MyTeamState?
     let dailyQuest: DailyQuestState?
+    let dailySpin: DailySpinState?
     let battlePass: BattlePassState?
     let referrals: ReferralState?
     let duels: [DuelItem]?
@@ -297,10 +299,23 @@ struct QueueState: Codable {
     let need: Int
 }
 
+struct MatchChatMsg: Codable, Identifiable {
+    let id: Int
+    let sender_nick: String
+    let message: String
+}
+
+struct DailySpinState: Codable {
+    let canSpin: Bool
+    let secondsLeft: Int
+    let lastReward: String
+}
+
 struct ActiveMatchState: Codable {
     let id: Int
     let mode: String
     let status: String
+    let chat: [MatchChatMsg]?
     let map_name: String?
     let room_code: String?
     let secondsLeft: Int

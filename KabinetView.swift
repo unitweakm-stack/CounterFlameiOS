@@ -22,6 +22,7 @@ struct KabinetView: View {
                 } else if let p = api.meState?.player {
                     profileCard(p)
                     questCard
+                    spinCard
                     duelsCard
                     battlePassCard
                     friendsCard
@@ -137,6 +138,28 @@ struct KabinetView: View {
                         if r?.ok == true { api.showToast("🎁 Mukofot berildi!") }
                     }
                 }.buttonStyle(.borderedProminent).tint(.green)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding().background(Color.white.opacity(0.05)).cornerRadius(14)
+    }
+
+    private var spinCard: some View {
+        let sp = api.meState?.dailySpin
+        let can = sp?.canSpin ?? true
+        let hrs = Int(ceil(Double(sp?.secondsLeft ?? 0) / 3600.0))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("🎡 Kunlik Omad G‘ildiragi").font(.headline).foregroundColor(.white)
+            Text("+1 ⭐ • +5/10 ELO • +25/50 XP").font(.caption2).foregroundColor(.gray)
+            if can {
+                Button("🎡 Aylantirish (Bepul)") {
+                    Task {
+                        let r = await api.callAction(["action": "spin_wheel"])
+                        if r?.ok == true { api.showToast("🎡 Yutuq: \(r?.reward ?? "Bonus!")") }
+                    }
+                }.buttonStyle(.borderedProminent).tint(.orange)
+            } else {
+                Text("⏳ Keyingi spin: \(hrs) soat • 🏆 \(sp?.lastReward ?? "")").font(.caption).foregroundColor(.cyan)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

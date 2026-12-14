@@ -8,6 +8,7 @@ struct PlayAndVetoView: View {
     @State private var roomCodeInput = ""
     @State private var scoreAInput = ""
     @State private var scoreBInput = ""
+    @State private var chatInput = ""
 
     private let pools: [String: [String]] = [
         "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
@@ -277,6 +278,21 @@ struct PlayAndVetoView: View {
                     }
                 }
             }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("💬 Lobby Chat").font(.caption.bold()).foregroundColor(.cyan)
+                ForEach(m.chat ?? []) { c in
+                    Text("\(c.sender_nick): \(c.message)").font(.caption2).foregroundColor(.white)
+                }
+                HStack {
+                    TextField("Xabar yozing...", text: $chatInput).textFieldStyle(.roundedBorder)
+                    Button("📨") {
+                        let t = chatInput; chatInput = ""
+                        Task { await api.callAction(["action": "send_chat", "matchId": m.id, "text": t]) }
+                    }.buttonStyle(.borderedProminent)
+                }
+            }
+            .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
         }
         .padding(14)
         .background(Color.white.opacity(0.06))
