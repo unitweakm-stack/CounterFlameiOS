@@ -244,6 +244,30 @@ struct WebAppStateResponse: Codable {
     let battlePass: BattlePassState?
     let referrals: ReferralState?
     let duels: [DuelItem]?
+    let faceitAnalytics: FaceitAnalyticsState?
+}
+
+struct FaceitAnalyticsState: Codable {
+    let division: String
+    let eloHistory: [Int]
+    let recentMatches: [FaceitRecentMatchItem]
+    let mapStats: [FaceitMapStatItem]
+}
+
+struct FaceitRecentMatchItem: Codable, Identifiable {
+    let id: Int
+    let mode: String
+    let map: String
+    let win: Bool
+    let eloDelta: Int
+}
+
+struct FaceitMapStatItem: Codable, Identifiable {
+    var id: String { map }
+    let map: String
+    let played: Int
+    let wins: Int
+    let wr: Int
 }
 
 struct FriendItem: Codable, Identifiable {
