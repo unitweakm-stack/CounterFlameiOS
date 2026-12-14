@@ -56,30 +56,7 @@ struct PlayAndVetoView: View {
                         .foregroundColor(.white)
                 }
                 Spacer()
-                let unreadCount = (api.meState?.friendRequests?.count ?? 0)
-                    + (api.meState?.duels?.filter { $0.incoming }.count ?? 0)
-                    + (api.meState?.tournaments?.filter { ($0.joined == true) && !($0.room_code ?? "").isEmpty }.count ?? 0)
-                Button {
-                    showNotifSheet = true
-                } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Image(systemName: "bell.fill")
-                            .font(.subheadline)
-                            .foregroundColor(unreadCount > 0 ? .orange : .secondary)
-                            .padding(7)
-                            .background(Color.white.opacity(0.08))
-                            .clipShape(Circle())
-                        if unreadCount > 0 {
-                            Text("\(unreadCount)")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundColor(.white)
-                                .padding(3)
-                                .background(Color.red)
-                                .clipShape(Circle())
-                                .offset(x: 3, y: -3)
-                        }
-                    }
-                }
+                notificationBellButton
                 Picker("", selection: $lang) {
                     ForEach(AppLang.allCases) { l in Text(l.rawValue).tag(l) }
                 }
@@ -96,6 +73,38 @@ struct PlayAndVetoView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.accent)
+    }
+
+    private var unreadNotifCount: Int {
+        let reqs = api.meState?.friendRequests?.count ?? 0
+        let duels = api.meState?.duels?.filter { $0.incoming }.count ?? 0
+        let tours = api.meState?.tournaments?.filter { ($0.joined == true) && !($0.room_code ?? "").isEmpty }.count ?? 0
+        return reqs + duels + tours
+    }
+
+    private var notificationBellButton: some View {
+        let count = unreadNotifCount
+        return Button {
+            showNotifSheet = true
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "bell.fill")
+                    .font(.subheadline)
+                    .foregroundColor(count > 0 ? .orange : .secondary)
+                    .padding(7)
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(Circle())
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(3)
+                        .background(Color.red)
+                        .clipShape(Circle())
+                        .offset(x: 3, y: -3)
+                }
+            }
+        }
     }
 
     private var notificationCenterSheet: some View {
