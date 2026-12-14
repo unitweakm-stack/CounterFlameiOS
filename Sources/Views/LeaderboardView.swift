@@ -1,4 +1,5 @@
 import SwiftUI
+import Kingfisher
 
 struct LeaderboardView: View {
     @ObservedObject var api: APIClient
@@ -36,12 +37,14 @@ struct LeaderboardView: View {
                                 .foregroundColor(p.rank <= 3 ? CFTheme.gold : CFTheme.muted)
                                 .frame(width: 34)
                             if let avaUrl = animeAvatarURL(cavaId: p.eq_cava, baseURL: APIClient.baseURL) {
-                                AsyncImage(url: avaUrl) { img in
-                                    img.resizable().scaledToFill()
-                                } placeholder: { Color.gray.opacity(0.2) }
-                                .frame(width: 34, height: 34)
-                                .clipShape(Circle())
-                                .overlay(Circle().stroke(p.rank == 1 ? CFTheme.gold : CFTheme.ice.opacity(0.35), lineWidth: 1.5))
+                                KFImage(avaUrl)
+                                    .placeholder { Color.gray.opacity(0.2) }
+                                    .fade(duration: 0.2)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 34, height: 34)
+                                    .clipShape(Circle())
+                                    .overlay(Circle().stroke(p.rank == 1 ? CFTheme.gold : CFTheme.ice.opacity(0.35), lineWidth: 1.5))
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 4) {

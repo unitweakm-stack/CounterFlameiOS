@@ -1,4 +1,5 @@
 import SwiftUI
+import Kingfisher
 
 struct PlayAndVetoView: View {
     @ObservedObject var api: APIClient
@@ -353,10 +354,12 @@ struct PlayAndVetoView: View {
                             Task { await api.callAction(["action": "veto_ban", "matchId": m.id, "map": map]) }
                         } label: {
                             ZStack {
-                                AsyncImage(url: URL(string: "\(APIClient.baseURL)/maps/\(map).jpg")) { img in
-                                    img.resizable().scaledToFill()
-                                } placeholder: { Color.blue.opacity(0.2) }
-                                .frame(height: 95).clipped().opacity(isBanned ? 0.25 : 0.9)
+                                KFImage(URL(string: "\(APIClient.baseURL)/maps/\(map).jpg"))
+                                    .placeholder { Color.blue.opacity(0.2) }
+                                    .fade(duration: 0.2)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(height: 95).clipped().opacity(isBanned ? 0.25 : 0.9)
                                 Text(isBanned ? "❌ \(map)" : map)
                                     .font(.headline.bold())
                                     .foregroundColor(.white)
@@ -516,10 +519,12 @@ struct PlayAndVetoView: View {
                         if pick == nil, !isB { demoBanned.append(map) }
                     } label: {
                         ZStack(alignment: .bottomLeading) {
-                            AsyncImage(url: URL(string: "\(APIClient.baseURL)/maps/\(map).jpg")) { img in
-                                img.resizable().scaledToFill()
-                            } placeholder: { CFTheme.bgSurface2 }
-                            .frame(height: 98).clipped().opacity(isB ? 0.22 : 0.92)
+                            KFImage(URL(string: "\(APIClient.baseURL)/maps/\(map).jpg"))
+                                .placeholder { CFTheme.bgSurface2 }
+                                .fade(duration: 0.2)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(height: 98).clipped().opacity(isB ? 0.22 : 0.92)
                             LinearGradient(colors: [.clear, Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
                             Text(isB ? "❌ BANNED" : map)
                                 .font(.subheadline.bold())

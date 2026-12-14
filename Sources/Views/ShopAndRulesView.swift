@@ -1,4 +1,6 @@
 import SwiftUI
+import Kingfisher
+import ConfettiSwiftUI
 
 struct ShopAndRulesView: View {
     @ObservedObject var api: APIClient
@@ -8,6 +10,7 @@ struct ShopAndRulesView: View {
     @State private var selectedSlot = "all"
     @State private var giftTargetCfId = ""
     @State private var giftItemId: String?
+    @State private var confettiCount = 0
 
     private let items: [CosmeticPreviewItem] = [
         // Anime Avatars (6)
@@ -109,10 +112,13 @@ struct ShopAndRulesView: View {
                     let isEq = isEquipped(it)
                     HStack(spacing: 10) {
                         if let imgPath = it.imagePath, let url = URL(string: APIClient.baseURL + imgPath) {
-                            AsyncImage(url: url) { img in
-                                img.resizable().scaledToFill()
-                            } placeholder: { Color.gray.opacity(0.2) }
-                            .frame(width: 42, height: 42).clipShape(Circle())
+                            KFImage(url)
+                                .placeholder { Color.gray.opacity(0.2) }
+                                .fade(duration: 0.2)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 42, height: 42)
+                                .clipShape(Circle())
                         }
                         VStack(alignment: .leading, spacing: 3) {
                             Text(it.name).font(.subheadline.bold()).foregroundColor(.white)
@@ -129,7 +135,11 @@ struct ShopAndRulesView: View {
                                 Button(isEq ? "✖ Yechish" : "✅ Taqish") {
                                     Task {
                                         let r = await api.callAction(["action": "equip_cosmetic", "slot": it.slot, "cosId": isEq ? "" : it.id])
-                                        if r?.ok == true { api.showToast("✅ Bezak yangilandi!") }
+                                        if r?.ok == true {
+                                            CFHaptics.notify(.success)
+                                            confettiCount += 1
+                                            api.showToast("✅ Bezak yangilandi!")
+                                        }
                                     }
                                 }
                                 .buttonStyle(.borderedProminent).tint(isEq ? CFTheme.loss : CFTheme.win)
@@ -185,6 +195,7 @@ struct ShopAndRulesView: View {
             }
             Button("Bekor", role: .cancel) {}
         }
+        .confettiCannon(counter: $confettiCount, num: 25, radius: 300)
     }
 
     private func isEquipped(_ it: CosmeticPreviewItem) -> Bool {
