@@ -300,18 +300,19 @@ struct PlayAndVetoView: View {
                     }
                 }
                 if let rc = m.room_code, !rc.isEmpty {
+                    let pureCode = rc.split(separator: " ").first.map(String.init) ?? rc
                     Button("🚀 CounterFlame O‘yinni ochish") {
-                        UIPasteboard.general.string = rc
-                        api.showToast("🔑 RoomCode nusxalandi — CounterFlame ochilmoqda!")
-                        if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                        UIPasteboard.general.string = pureCode
+                        api.showToast("🔑 RoomCode nusxalandi: \(pureCode)")
+                        if let u = URL(string: "counterflame://join?code=\(pureCode)") { openURL(u) }
                     }
                     .buttonStyle(.borderedProminent).tint(.green)
                     .onAppear {
-                        if lastAutoCopiedCode != rc {
-                            lastAutoCopiedCode = rc
-                            UIPasteboard.general.string = rc
-                            api.showToast("🔑 RoomCode nusxalandi: \(rc)")
-                            if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                        if lastAutoCopiedCode != pureCode {
+                            lastAutoCopiedCode = pureCode
+                            UIPasteboard.general.string = pureCode
+                            api.showToast("🔑 RoomCode nusxalandi: \(pureCode)")
+                            if let u = URL(string: "counterflame://join?code=\(pureCode)") { openURL(u) }
                         }
                     }
                 }

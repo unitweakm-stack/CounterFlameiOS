@@ -3,6 +3,7 @@ import SwiftUI
 struct FinderAndMatchesView: View {
     @ObservedObject var api: APIClient
     @Binding var lang: AppLang
+    @Environment(\.openURL) private var openURL
     @State private var tab = 0
     @State private var query = ""
     @State private var results: [LeaderPlayer] = []
@@ -80,6 +81,18 @@ struct FinderAndMatchesView: View {
                         }
                         Text("🎮 \(t.mode) • 🎁 \(t.prize)").font(.caption.bold()).foregroundColor(CFTheme.gold)
                         ProgressView(value: Double(t.reg_count ?? 0), total: Double(max(1, t.max_players))).tint(CFTheme.accent)
+                        if let rc = t.room_code, !rc.isEmpty {
+                            HStack {
+                                Text("🔑 Room: \(rc)").font(.caption.bold()).foregroundColor(CFTheme.gold)
+                                Spacer()
+                                Button("🚀 CounterFlame’ga kirish") {
+                                    UIPasteboard.general.string = rc
+                                    api.showToast("🔑 Kod nusxalandi: \(rc)")
+                                    if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                                }
+                                .buttonStyle(.borderedProminent).tint(.green)
+                            }
+                        }
                         HStack {
                             Text("👥 \(t.reg_count ?? 0)/\(t.max_players) • 🕒 \(t.start_text)")
                                 .font(.caption2).foregroundColor(CFTheme.muted)
