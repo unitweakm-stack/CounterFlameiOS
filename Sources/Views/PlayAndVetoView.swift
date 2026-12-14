@@ -1,0 +1,395 @@
+import SwiftUI
+
+struct PlayAndVetoView: View {
+    @ObservedObject var api: APIClient
+    @Binding var lang: AppLang
+    @Environment(\.openURL) private var openURL
+    @State private var selectedMode = "5v5"
+    @State private var demoBanned: [String] = []
+    @State private var roomCodeInput = ""
+    @State private var scoreAInput = ""
+    @State private var scoreBInput = ""
+    @State private var chatInput = ""
+    @State private var lastAutoCopiedCode = ""
+
+    private let pools: [String: [String]] = [
+        "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
+        "2v2": ["PoolDay", "AimMap", "AimRedline", "AwpLego2"],
+        "1v1": ["AwpIndia", "AwpLego2", "AimMap", "AimRedline"]
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                headerBanner
+
+                if let m = api.meState?.activeMatch {
+                    liveMatchView(m)
+                } else if let q = api.meState?.inQueue {
+                    queueCard(q)
+                } else {
+                    matchmakingCards
+                    demoVetoSection
+                }
+            }
+            .padding()
+        }
+        .refreshable { await api.loadAll() }
+    }
+
+    private var headerBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("COUNTERFLAME")
+                        .font(.system(size: 11, weight: .heavy, design: .monospaced))
+                        .foregroundColor(CFTheme.accentWarm)
+                    Text("FACEIT ARENA")
+                        .font(.title3.bold())
+                        .foregroundColor(.white)
+                }
+                Spacer()
+                Picker("", selection: $lang) {
+                    ForEach(AppLang.allCases) { l in Text(l.rawValue).tag(l) }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 130)
+            }
+            HStack(spacing: 6) {
+                CFPillBadge(text: "● 24/7 LIVE", color: CFTheme.win)
+                CFPillBadge(text: "\(api.feed?.totalPlayers ?? 0) PLAYERS", color: CFTheme.ice)
+                CFPillBadge(text: api.feed?.region ?? "RU", color: CFTheme.gold)
+            }
+        }
+        .cfGlassCard(accent: CFTheme.ice)
+    }
+
+    private var matchmakingCards: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                modeCard(mode: "5v5", title: "Competitive", need: 10, color: CFTheme.accent)
+                modeCard(mode: "2v2", title: "Wingman", need: 4, color: CFTheme.ice)
+                modeCard(mode: "1v1", title: "Duel", need: 2, color: CFTheme.gold)
+            }
+            if api.isLoggedIn {
+                Button {
+                    Task {
+                        let res = await api.callAction(["action": "queue_join", "mode": selectedMode])
+                        if res?.ok == true { api.showToast("⚡ \(selectedMode) navbatga kirdingiz!") }
+                    }
+                } label: {
+                    Text(lang == .ru ? "⚡ Начать поиск (\(selectedMode))" : lang == .en ? "⚡ Find Match (\(selectedMode))" : "⚡ O‘yin qidirish (\(selectedMode))")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(CFPrimaryButtonStyle())
+            } else {
+                Link(destination: APIClient.botPlayURL) {
+                    Text(lang == .ru ? "🔑 Войти через Kabinet или Telegram" : lang == .en ? "🔑 Sign in via Profile or Telegram" : "🔑 Kabinetdan kiring (/ios) yoki Bot")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(LinearGradient(colors: [CFTheme.accent, CFTheme.accentWarm], startPoint: .leading, endPoint: .trailing))
+                        .foregroundColor(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }
+        }
+    }
+
+    private func queueCard(_ q: QueueState) -> some View {
+        VStack(spacing: 12) {
+            Text("🔎 \(q.mode) MATCHMAKING")
+                .font(.headline.bold())
+                .foregroundColor(.cyan)
+            Text("\(q.cur) / \(q.need) • ⏱ \(q.elapsed)s")
+                .font(.title3.bold())
+                .foregroundColor(.white)
+            ProgressView().tint(.orange)
+            Button(role: .destructive) {
+                Task { await api.callAction(["action": "queue_leave"]) }
+            } label: {
+                Text("❌ Bekor qilish")
+                    .fontWeight(.bold)
+                    .frame(maxWidth: .infinity)
+                    .padding(10)
+                    .background(Color.red.opacity(0.25))
+                    .cornerRadius(10)
+            }
+        }
+        .cfGlassCard(accent: CFTheme.ice)
+    }
+
+    private func liveMatchView(_ m: ActiveMatchState) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("⚔️ MATCH #F\(m.id) • \(m.mode)")
+                    .font(.headline.bold())
+                    .foregroundColor(.white)
+                Spacer()
+                Text(m.status.uppercased())
+                    .font(.caption.bold())
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.orange.opacity(0.25))
+                    .foregroundColor(.orange)
+                    .cornerRadius(8)
+            }
+
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("🔵 TEAM A").font(.caption2.bold()).foregroundColor(.cyan)
+                    ForEach(m.teamA) { p in
+                        Text("\(p.nick) (\(p.elo))").font(.caption2).foregroundColor(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("🟠 TEAM B").font(.caption2.bold()).foregroundColor(.orange)
+                    ForEach(m.teamB) { p in
+                        Text("\(p.nick) (\(p.elo))").font(.caption2).foregroundColor(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
+
+            if m.status == "ready_check" {
+                Text("Ready: \(m.acceptedCount) / \(m.totalPlayers) • ⏱ \(m.secondsLeft)s")
+                    .font(.subheadline)
+                    .foregroundColor(.yellow)
+                if !m.iAccepted {
+                    Button {
+                        Task { await api.callAction(["action": "match_accept", "matchId": m.id]) }
+                    } label: {
+                        Text("✅ TAYYORMAN (ACCEPT)")
+                            .fontWeight(.bold)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.green)
+                            .foregroundColor(.white)
+                            .cornerRadius(12)
+                    }
+                } else {
+                    Text("✅ Tasdiqladingiz, boshqalar kutilmoqda...").foregroundColor(.green)
+                }
+            }
+
+            if m.status == "veto", let veto = m.veto {
+                Text(veto.myTurn == true ? "🎯 SIZNING NAVBATINGIZ: Xarita ban qiling!" : "⏳ Raqib kapitan ban qilmoqda...")
+                    .font(.subheadline.bold())
+                    .foregroundColor(veto.myTurn == true ? .green : .gray)
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(veto.pool, id: \.self) { map in
+                        let isBanned = veto.banned.contains(map)
+                        Button {
+                            guard veto.myTurn == true, !isBanned else { return }
+                            Task { await api.callAction(["action": "veto_ban", "matchId": m.id, "map": map]) }
+                        } label: {
+                            ZStack {
+                                AsyncImage(url: URL(string: "\(APIClient.baseURL)/maps/\(map).jpg")) { img in
+                                    img.resizable().scaledToFill()
+                                } placeholder: { Color.blue.opacity(0.2) }
+                                .frame(height: 95).clipped().opacity(isBanned ? 0.25 : 0.9)
+                                Text(isBanned ? "❌ \(map)" : map)
+                                    .font(.headline.bold())
+                                    .foregroundColor(.white)
+                                    .shadow(radius: 4)
+                            }
+                            .cornerRadius(10)
+                        }
+                    }
+                }
+            }
+
+            if m.status == "lobby" {
+                Text("🗺 Map: \(m.map_name ?? "—")").font(.headline).foregroundColor(.cyan)
+                HStack {
+                    Button("🏠 Men ochaman") {
+                        Task { await api.callAction(["action": "claim_host", "matchId": m.id]) }
+                    }.buttonStyle(.borderedProminent).tint(.cyan)
+                    Button("🔄 Host almashtirish") {
+                        Task { await api.callAction(["action": "pass_host", "matchId": m.id]) }
+                    }.buttonStyle(.bordered)
+                }
+                if m.isHost || m.isCaptain {
+                    HStack {
+                        TextField("RoomCode (masalan: CF1234)", text: $roomCodeInput)
+                            .textFieldStyle(.roundedBorder)
+                        Button("🚀 Yuborish") {
+                            Task {
+                                await api.callAction(["action": "submit_roomcode", "matchId": m.id, "code": roomCodeInput])
+                                roomCodeInput = ""
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+            }
+
+            if m.status == "live" {
+                HStack {
+                    Text("🗺 \(m.map_name ?? "") • 🔑 \(m.room_code ?? "—")")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.yellow)
+                    Spacer()
+                    if let rc = m.room_code, !rc.isEmpty {
+                        Button("📋") { UIPasteboard.general.string = rc; api.showToast("📋 RoomCode nusxalandi!") }
+                            .buttonStyle(.bordered)
+                    }
+                }
+                if let rc = m.room_code, !rc.isEmpty {
+                    Button("🚀 CounterFlame O‘yinni ochish") {
+                        UIPasteboard.general.string = rc
+                        api.showToast("🔑 RoomCode nusxalandi — CounterFlame ochilmoqda!")
+                        if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                    }
+                    .buttonStyle(.borderedProminent).tint(.green)
+                    .onAppear {
+                        if lastAutoCopiedCode != rc {
+                            lastAutoCopiedCode = rc
+                            UIPasteboard.general.string = rc
+                            api.showToast("🔑 RoomCode nusxalandi: \(rc)")
+                            if let u = URL(string: "counterflame://join?code=\(rc)") { openURL(u) }
+                        }
+                    }
+                }
+                if m.canSubmitResult {
+                    HStack {
+                        TextField("Team A", text: $scoreAInput).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                        Text(":").foregroundColor(.white)
+                        TextField("Team B", text: $scoreBInput).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                        Button("✅ Yuborish") {
+                            Task {
+                                await api.callAction([
+                                    "action": "submit_result",
+                                    "matchId": m.id,
+                                    "scoreA": Int(scoreAInput) ?? 0,
+                                    "scoreB": Int(scoreBInput) ?? 0
+                                ])
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                HStack {
+                    if m.canDispute == true {
+                        Button("⚖️ Dispute") {
+                            Task { await api.callAction(["action": "open_dispute", "matchId": m.id]) }
+                        }.buttonStyle(.borderedProminent).tint(.orange)
+                    }
+                    Button("🔄 Rehost") {
+                        Task { await api.callAction(["action": "vote_rehost", "matchId": m.id]) }
+                    }.buttonStyle(.bordered)
+                }
+            }
+
+            if m.kickEligible == true {
+                Text("👢 Vote-Kick (\(m.kickVotes ?? 0)/\(m.kickMin ?? 2))").font(.caption.bold()).foregroundColor(.red)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(m.teamA + m.teamB) { pl in
+                            Button("Kick \(pl.nick)") {
+                                Task { await api.callAction(["action": "kick_vote", "matchId": m.id, "targetCfId": pl.cfId]) }
+                            }.font(.caption2).buttonStyle(.bordered).tint(.red)
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("💬 Lobby Chat").font(.caption.bold()).foregroundColor(.cyan)
+                ForEach(m.chat ?? []) { c in
+                    Text("\(c.sender_nick): \(c.message)").font(.caption2).foregroundColor(.white)
+                }
+                HStack {
+                    TextField("Xabar yozing...", text: $chatInput).cfInputStyle()
+                    Button("📨") {
+                        let t = chatInput; chatInput = ""
+                        Task { await api.callAction(["action": "send_chat", "matchId": m.id, "text": t]) }
+                    }.buttonStyle(.borderedProminent)
+                }
+            }
+            .padding(8).background(Color.white.opacity(0.04)).cornerRadius(10)
+        }
+        .cfGlassCard(accent: CFTheme.accent)
+    }
+
+    private var demoVetoSection: some View {
+        let maps = pools[selectedMode] ?? []
+        let rem = maps.filter { !demoBanned.contains($0) }
+        let pick = rem.count == 1 ? rem.first : nil
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("🗺 Map Veto (\(selectedMode))").font(.headline.bold()).foregroundColor(.white)
+                Spacer()
+                Button {
+                    demoBanned.removeAll()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.subheadline.bold())
+                        .foregroundColor(CFTheme.ice)
+                }
+            }
+            if let p = pick {
+                CFPillBadge(text: "🎯 PICKED: \(p.uppercased())", color: CFTheme.win)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(maps, id: \.self) { map in
+                    let isB = demoBanned.contains(map)
+                    Button {
+                        if pick == nil, !isB { demoBanned.append(map) }
+                    } label: {
+                        ZStack(alignment: .bottomLeading) {
+                            AsyncImage(url: URL(string: "\(APIClient.baseURL)/maps/\(map).jpg")) { img in
+                                img.resizable().scaledToFill()
+                            } placeholder: { CFTheme.bgSurface2 }
+                            .frame(height: 98).clipped().opacity(isB ? 0.22 : 0.92)
+                            LinearGradient(colors: [.clear, Color.black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
+                            Text(isB ? "❌ BANNED" : map)
+                                .font(.subheadline.bold())
+                                .foregroundColor(isB ? CFTheme.loss : .white)
+                                .padding(8)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(isB ? CFTheme.loss.opacity(0.4) : CFTheme.ice.opacity(0.28), lineWidth: 1)
+                        )
+                    }
+                }
+            }
+        }
+        .cfGlassCard(accent: CFTheme.ice)
+    }
+
+    private func modeCard(mode: String, title: String, need: Int, color: Color) -> some View {
+        let count = api.feed?.queues[mode] ?? 0
+        let active = selectedMode == mode
+        return Button {
+            selectedMode = mode
+            demoBanned.removeAll()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(mode).font(.headline.bold()).foregroundColor(.white)
+                    Spacer()
+                    Circle().fill(active ? color : Color.white.opacity(0.18)).frame(width: 7, height: 7)
+                }
+                Text(title).font(.caption2).foregroundColor(CFTheme.muted).lineLimit(1)
+                ProgressView(value: Double(min(count, need)), total: Double(max(1, need)))
+                    .tint(color)
+                Text("\(count)/\(need)").font(.system(size: 11, weight: .bold, design: .monospaced)).foregroundColor(color)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(11)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(active ? color.opacity(0.18) : CFTheme.bgSurface.opacity(0.85))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(active ? color : Color.white.opacity(0.09), lineWidth: active ? 1.6 : 1)
+            )
+        }
+    }
+}
