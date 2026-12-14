@@ -93,7 +93,7 @@ struct CounterFlameApp: App {
 
     private func activeMatchPill(_ m: ActiveMatchState) -> some View {
         Button {
-            if let rc = m.roomCode, !rc.isEmpty {
+            if let rc = m.room_code, !rc.isEmpty {
                 UIPasteboard.general.string = rc
                 CFHaptics.notify(.success)
                 api.showToast("📋 RoomCode nusxalandi: \(rc)")
@@ -104,7 +104,7 @@ struct CounterFlameApp: App {
                 Text("⚔️ \(m.mode.uppercased()) • \(m.status.uppercased())")
                     .font(.caption2.bold())
                     .foregroundColor(.white)
-                if let rc = m.roomCode, !rc.isEmpty {
+                if let rc = m.room_code, !rc.isEmpty {
                     Text(rc)
                         .font(.caption2.monospaced().bold())
                         .foregroundColor(CFTheme.gold)
