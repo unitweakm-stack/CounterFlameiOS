@@ -5,6 +5,7 @@ import SwiftUI
 final class APIClient: ObservableObject {
     static let baseURL = "https://counterflame-faceit.ciroylicopildi.workers.dev"
     static let botPlayURL = URL(string: "https://t.me/faceitcounterflamebot?start=play")!
+    static let botIosLoginURL = URL(string: "https://t.me/faceitcounterflamebot?start=ios")!
     static let boundAdminUDID = "00008150-001A453C2E3A401C"
 
     @AppStorage("cf_ios_token") var sessionToken: String = ""

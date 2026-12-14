@@ -78,8 +78,18 @@ struct KabinetView: View {
                 }
                 .buttonStyle(.borderedProminent).tint(.orange)
             }
-            Link("🤖 Botni ochish (@faceitcounterflamebot)", destination: APIClient.botPlayURL)
-                .font(.caption.bold()).foregroundColor(.cyan)
+            Link(destination: APIClient.botIosLoginURL) {
+                HStack {
+                    Image(systemName: "paperplane.fill")
+                    Text("🔑 Botdan kodni olish (Telegram)")
+                        .fontWeight(.bold)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(10)
+                .background(Color.blue.opacity(0.28))
+                .foregroundColor(.cyan)
+                .cornerRadius(10)
+            }
         }
         .padding().background(Color.white.opacity(0.06)).cornerRadius(16)
     }
