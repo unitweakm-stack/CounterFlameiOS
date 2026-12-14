@@ -11,6 +11,7 @@ struct PlayAndVetoView: View {
     @State private var scoreBInput = ""
     @State private var chatInput = ""
     @State private var lastAutoCopiedCode = ""
+    @State private var showNotifSheet = false
 
     private let pools: [String: [String]] = [
         "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
@@ -35,6 +36,9 @@ struct PlayAndVetoView: View {
             .padding()
         }
         .refreshable { await api.loadAll() }
+        .sheet(isPresented: $showNotifSheet) {
+            notificationCenterSheet
+        }
     }
 
     private var headerBanner: some View {
@@ -52,6 +56,30 @@ struct PlayAndVetoView: View {
                         .foregroundColor(.white)
                 }
                 Spacer()
+                let unreadCount = (api.meState?.friendRequests?.count ?? 0)
+                    + (api.meState?.duels?.filter { $0.incoming }.count ?? 0)
+                    + (api.meState?.tournaments?.filter { ($0.joined == true) && !($0.room_code ?? "").isEmpty }.count ?? 0)
+                Button {
+                    showNotifSheet = true
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "bell.fill")
+                            .font(.subheadline)
+                            .foregroundColor(unreadCount > 0 ? .orange : .secondary)
+                            .padding(7)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Circle())
+                        if unreadCount > 0 {
+                            Text("\(unreadCount)")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(3)
+                                .background(Color.red)
+                                .clipShape(Circle())
+                                .offset(x: 3, y: -3)
+                        }
+                    }
+                }
                 Picker("", selection: $lang) {
                     ForEach(AppLang.allCases) { l in Text(l.rawValue).tag(l) }
                 }
@@ -68,6 +96,74 @@ struct PlayAndVetoView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.accent)
+    }
+
+    private var notificationCenterSheet: some View {
+        NavigationStack {
+            List {
+                let reqs = api.meState?.friendRequests ?? []
+                if !reqs.isEmpty {
+                    Section("👥 Do'stlik so'rovlari (\(reqs.count))") {
+                        ForEach(reqs) { r in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(r.nickname).font(.subheadline.bold())
+                                    Text("ID \(r.cf_id) • \(r.elo) ELO").font(.caption).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button("✅") {
+                                    Task { await api.callAction(["action": "friend_accept", "cfId": r.cf_id]) }
+                                }.buttonStyle(.borderedProminent).tint(.green)
+                            }
+                        }
+                    }
+                }
+
+                let duels = api.meState?.duels?.filter { $0.incoming } ?? []
+                if !duels.isEmpty {
+                    Section("⚔️ Kiruvchi Duellar (\(duels.count))") {
+                        ForEach(duels) { d in
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text("\(d.opponent_nick) (\(d.mode))").font(.subheadline.bold())
+                                    Text("\(d.opponent_elo) ELO").font(.caption).foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button("Qabul") {
+                                    Task { await api.callAction(["action": "duel_accept", "duelId": d.id]) }
+                                }.buttonStyle(.borderedProminent).tint(.orange)
+                            }
+                        }
+                    }
+                }
+
+                let tours = api.meState?.tournaments?.filter { ($0.joined == true) && !($0.room_code ?? "").isEmpty } ?? []
+                if !tours.isEmpty {
+                    Section("🏆 Turnir Room Kodlari") {
+                        ForEach(tours) { t in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(t.title).font(.subheadline.bold())
+                                Text("Room Code: \(t.room_code ?? "—")")
+                                    .font(.caption.monospaced().bold())
+                                    .foregroundColor(.green)
+                            }
+                        }
+                    }
+                }
+
+                if reqs.isEmpty && duels.isEmpty && tours.isEmpty {
+                    Text("🔔 Hozircha yangi bildirishnomalar yo'q")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            }
+            .navigationTitle("🔔 Bildirishnomalar")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Yopish") { showNotifSheet = false }
+                }
+            }
+        }
     }
 
     private var matchmakingCards: some View {
@@ -273,6 +369,9 @@ struct PlayAndVetoView: View {
                         Task { await api.callAction(["action": "pass_host", "matchId": m.id]) }
                     }.buttonStyle(.bordered)
                 }
+                Button("🏳️ Bekor qilish (\(m.cancelVotes ?? 0)/\(m.cancelMin ?? 2))") {
+                    Task { await api.callAction(["action": "match_cancel_vote", "matchId": m.id]) }
+                }.buttonStyle(.bordered).tint(.red)
                 if m.isHost || m.isCaptain {
                     HStack {
                         TextField("RoomCode (masalan: CF1234)", text: $roomCodeInput)
@@ -343,6 +442,9 @@ struct PlayAndVetoView: View {
                     Button("🔄 Rehost") {
                         Task { await api.callAction(["action": "vote_rehost", "matchId": m.id]) }
                     }.buttonStyle(.bordered)
+                    Button("🏳️ Cancel (\(m.cancelVotes ?? 0)/\(m.cancelMin ?? 2))") {
+                        Task { await api.callAction(["action": "match_cancel_vote", "matchId": m.id]) }
+                    }.buttonStyle(.bordered).tint(.red)
                 }
             }
 
