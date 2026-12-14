@@ -54,76 +54,91 @@ struct CounterFlameApp: App {
                 .tint(CFTheme.accent)
                 .preferredColorScheme(.dark)
 
-                if let toast = api.toastMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: "bolt.fill")
-                            .foregroundColor(CFTheme.gold)
-                        Text(toast)
-                            .font(.caption.bold())
-                            .foregroundColor(.white)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .background(
-                        Capsule()
-                            .fill(LinearGradient(colors: [CFTheme.bgSurface2, CFTheme.bgSurface], startPoint: .leading, endPoint: .trailing))
-                            .overlay(Capsule().stroke(CFTheme.accent.opacity(0.6), lineWidth: 1))
-                    )
-                    .shadow(color: CFTheme.accent.opacity(0.35), radius: 12, x: 0, y: 4)
-                    .padding(.top, 10)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                } else if let m = api.meState?.activeMatch {
-                    Button {
-                        if let rc = m.roomCode, !rc.isEmpty {
-                            UIPasteboard.general.string = rc
-                            CFHaptics.notify(.success)
-                            api.showToast("📋 RoomCode nusxalandi: \(rc)")
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Circle().fill(CFTheme.win).frame(width: 8, height: 8)
-                            Text("⚔️ \(m.mode.uppercased()) • \(m.status.uppercased())")
-                                .font(.caption2.bold())
-                                .foregroundColor(.white)
-                            if let rc = m.roomCode, !rc.isEmpty {
-                                Text(rc)
-                                    .font(.caption2.monospaced().bold())
-                                    .foregroundColor(CFTheme.gold)
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(Color.black.opacity(0.85)).overlay(Capsule().stroke(CFTheme.accent.opacity(0.5), lineWidth: 1)))
-                    }
-                    .padding(.top, 4)
-                } else if let q = api.meState?.inQueue {
-                    HStack(spacing: 8) {
-                        ProgressView().scaleEffect(0.7).tint(CFTheme.accent)
-                        Text("🔍 \(q.mode.uppercased()) • \(q.cur)/\(q.need) • \(q.elapsed)s")
-                            .font(.caption2.bold().monospacedDigit())
-                            .foregroundColor(.white)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.black.opacity(0.85)).overlay(Capsule().stroke(CFTheme.ice.opacity(0.5), lineWidth: 1)))
-                    .padding(.top, 4)
-                }
+                topBannerOverlay
             }
             .task {
                 await api.loadAll()
                 api.startAutoPolling()
             }
-            .onOpenURL { url in
-                guard url.scheme == "counterflame",
-                      let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                      let tok = comps.queryItems?.first(where: { $0.name == "token" })?.value,
-                      !tok.isEmpty else { return }
-                api.sessionToken = tok
-                Task {
-                    await api.loadAll()
-                    api.showToast("✅ Google orqali kirildi!")
+            .onOpenURL(perform: handleIncomingURL)
+        }
+    }
+
+    @ViewBuilder
+    private var topBannerOverlay: some View {
+        if let toast = api.toastMessage {
+            HStack(spacing: 6) {
+                Image(systemName: "bolt.fill")
+                    .foregroundColor(CFTheme.gold)
+                Text(toast)
+                    .font(.caption.bold())
+                    .foregroundColor(.white)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(
+                Capsule()
+                    .fill(LinearGradient(colors: [CFTheme.bgSurface2, CFTheme.bgSurface], startPoint: .leading, endPoint: .trailing))
+                    .overlay(Capsule().stroke(CFTheme.accent.opacity(0.6), lineWidth: 1))
+            )
+            .shadow(color: CFTheme.accent.opacity(0.35), radius: 12, x: 0, y: 4)
+            .padding(.top, 10)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        } else if let m = api.meState?.activeMatch {
+            activeMatchPill(m)
+        } else if let q = api.meState?.inQueue {
+            queuePill(q)
+        }
+    }
+
+    private func activeMatchPill(_ m: ActiveMatchState) -> some View {
+        Button {
+            if let rc = m.roomCode, !rc.isEmpty {
+                UIPasteboard.general.string = rc
+                CFHaptics.notify(.success)
+                api.showToast("📋 RoomCode nusxalandi: \(rc)")
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(CFTheme.win).frame(width: 8, height: 8)
+                Text("⚔️ \(m.mode.uppercased()) • \(m.status.uppercased())")
+                    .font(.caption2.bold())
+                    .foregroundColor(.white)
+                if let rc = m.roomCode, !rc.isEmpty {
+                    Text(rc)
+                        .font(.caption2.monospaced().bold())
+                        .foregroundColor(CFTheme.gold)
                 }
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color.black.opacity(0.85)).overlay(Capsule().stroke(CFTheme.accent.opacity(0.5), lineWidth: 1)))
+        }
+        .padding(.top, 4)
+    }
+
+    private func queuePill(_ q: QueueState) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().scaleEffect(0.7).tint(CFTheme.accent)
+            Text("🔍 \(q.mode.uppercased()) • \(q.cur)/\(q.need) • \(q.elapsed)s")
+                .font(.caption2.bold().monospacedDigit())
+                .foregroundColor(.white)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(Color.black.opacity(0.85)).overlay(Capsule().stroke(CFTheme.ice.opacity(0.5), lineWidth: 1)))
+        .padding(.top, 4)
+    }
+
+    private func handleIncomingURL(_ url: URL) {
+        guard url.scheme == "counterflame",
+              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let tok = comps.queryItems?.first(where: { $0.name == "token" })?.value,
+              !tok.isEmpty else { return }
+        api.sessionToken = tok
+        Task {
+            await api.loadAll()
+            api.showToast("✅ Google orqali kirildi!")
         }
     }
 }
