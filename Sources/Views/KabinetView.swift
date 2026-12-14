@@ -24,6 +24,7 @@ struct KabinetView: View {
                     loginCard
                 } else if let p = api.meState?.player {
                     profileCard(p)
+                    analyticsCard(p)
                     questCard
                     spinCard
                     duelsCard
@@ -185,6 +186,71 @@ struct KabinetView: View {
             }
         }
         .cfGlassCard(accent: CFTheme.ice)
+    }
+
+    private func analyticsCard(_ p: MyPlayerProfile) -> some View {
+        let fa = api.meState?.faceitAnalytics
+        let pts = (fa?.eloHistory.count ?? 0) >= 2 ? (fa?.eloHistory ?? [p.elo, p.elo]) : [p.elo, p.elo]
+        let minE = Double((pts.min() ?? p.elo) - 15)
+        let maxE = Double((pts.max() ?? p.elo) + 15)
+        let span = max(10.0, maxE - minE)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("📈 ELO Grafigi & Xaritalar").font(.headline.bold()).foregroundColor(.white)
+                Spacer()
+                CFPillBadge(text: "🏅 \(fa?.division ?? "Silver")", color: CFTheme.gold)
+            }
+            GeometryReader { geo in
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))
+                    Path { path in
+                        for (idx, val) in pts.enumerated() {
+                            let x = geo.size.width * CGFloat(idx) / CGFloat(max(1, pts.count - 1))
+                            let y = geo.size.height * (1.0 - CGFloat((Double(val) - minE) / span))
+                            if idx == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+                        }
+                    }
+                    .stroke(CFTheme.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                }
+            }
+            .frame(height: 64)
+
+            if let rec = fa?.recentMatches, !rec.isEmpty {
+                HStack(spacing: 5) {
+                    Text("Form:").font(.caption2).foregroundColor(CFTheme.muted)
+                    ForEach(rec.prefix(8)) { rm in
+                        Text(rm.win ? "W" : "L")
+                            .font(.system(size: 10, weight: .black))
+                            .frame(width: 20, height: 20)
+                            .background((rm.win ? CFTheme.win : CFTheme.loss).opacity(0.22))
+                            .foregroundColor(rm.win ? CFTheme.win : CFTheme.loss)
+                            .cornerRadius(5)
+                    }
+                }
+            }
+
+            if let maps = fa?.mapStats, !maps.isEmpty {
+                ForEach(maps.prefix(4)) { ms in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text("🗺 \(ms.map)").font(.caption2.bold()).foregroundColor(.white)
+                            Spacer()
+                            Text("\(ms.wins)W/\(ms.played) (\(ms.wr)%)").font(.caption2).foregroundColor(CFTheme.ice)
+                        }
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.08))
+                                Capsule().fill(LinearGradient(colors: [CFTheme.accent, CFTheme.ice], startPoint: .leading, endPoint: .trailing))
+                                    .frame(width: g.size.width * CGFloat(ms.wr) / 100.0)
+                            }
+                        }.frame(height: 5)
+                    }
+                }
+            } else {
+                Text("Xarita statistikasi uchun o‘yin o‘ynang").font(.caption2).foregroundColor(CFTheme.muted)
+            }
+        }
+        .cfGlassCard(accent: CFTheme.accent)
     }
 
     private var questCard: some View {

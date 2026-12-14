@@ -196,9 +196,29 @@ struct PlayAndVetoView: View {
             smartWinOddsBar(m)
 
             if m.status == "ready_check" {
-                Text("Ready: \(m.acceptedCount) / \(m.totalPlayers) • ⏱ \(m.secondsLeft)s")
-                    .font(.subheadline)
-                    .foregroundColor(.yellow)
+                let frac = min(1.0, max(0.0, Double(m.secondsLeft) / 35.0))
+                VStack(spacing: 10) {
+                    ZStack {
+                        Circle().stroke(Color.white.opacity(0.1), lineWidth: 7)
+                        Circle()
+                            .trim(from: 0, to: frac)
+                            .stroke(CFTheme.accent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        VStack(spacing: 1) {
+                            Text("\(m.secondsLeft)s").font(.title3.bold()).foregroundColor(.white)
+                            Text("\(m.acceptedCount)/\(m.totalPlayers)").font(.caption2.bold()).foregroundColor(CFTheme.win)
+                        }
+                    }
+                    .frame(width: 82, height: 82)
+                    HStack(spacing: 5) {
+                        ForEach(0..<max(2, m.totalPlayers), id: \.self) { idx in
+                            Circle()
+                                .fill(idx < m.acceptedCount ? CFTheme.win : Color.white.opacity(0.18))
+                                .frame(width: 10, height: 10)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
                 if !m.iAccepted {
                     Button {
                         Task { await api.callAction(["action": "match_accept", "matchId": m.id]) }
