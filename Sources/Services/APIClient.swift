@@ -1,5 +1,7 @@
 import Foundation
 import SwiftUI
+import AudioToolbox
+import UIKit
 
 @MainActor
 final class APIClient: ObservableObject {
@@ -17,6 +19,7 @@ final class APIClient: ObservableObject {
     @Published var toastMessage: String?
 
     private var pollTask: Task<Void, Never>?
+    private var lastAlertedMatchKey: String = ""
 
     var isLoggedIn: Bool {
         !sessionToken.isEmpty && (meState?.authenticated ?? false)
@@ -78,6 +81,18 @@ final class APIClient: ObservableObject {
             let (data, _) = try await URLSession.shared.data(for: req)
             let decoded = try JSONDecoder().decode(WebAppStateResponse.self, from: data)
             self.meState = decoded
+            if let m = decoded.activeMatch {
+                let alertKey = "\(m.id):\(m.status)"
+                if alertKey != lastAlertedMatchKey {
+                    lastAlertedMatchKey = alertKey
+                    if m.status == "ready_check" || m.status == "live" || (m.status == "veto" && m.veto?.myTurn == true) {
+                        AudioServicesPlaySystemSound(1007)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    }
+                }
+            } else {
+                lastAlertedMatchKey = ""
+            }
             if !decoded.authenticated {
                 self.sessionToken = ""
             }
