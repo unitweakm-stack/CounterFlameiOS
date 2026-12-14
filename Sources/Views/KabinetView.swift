@@ -121,7 +121,7 @@ struct KabinetView: View {
             }
             .buttonStyle(CFPrimaryButtonStyle())
 
-            if let gUrl = URL(string: "\(APIClient.baseURL)/auth/google") {
+            if let gUrl = URL(string: "\(APIClient.baseURL)/auth/google?ios=1") {
                 Link(destination: gUrl) {
                     HStack {
                         Image(systemName: "globe")
