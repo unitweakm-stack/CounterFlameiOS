@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import AudioToolbox
 import UIKit
+import KeychainAccess
 
 @MainActor
 final class APIClient: ObservableObject {
@@ -9,9 +10,24 @@ final class APIClient: ObservableObject {
     static let botPlayURL = URL(string: "https://t.me/faceitcounterflamebot?start=play")!
     static let botIosLoginURL = URL(string: "https://t.me/faceitcounterflamebot?start=ios")!
     static let boundAdminUDID = "00008150-001A453C2E3A401C"
+    private let keychain = Keychain(service: "com.counterflame.faceit")
 
-    @AppStorage("cf_ios_token") var sessionToken: String = ""
+    @AppStorage("cf_ios_token") var sessionToken: String = "" {
+        didSet {
+            if sessionToken.isEmpty {
+                try? keychain.remove("cf_ios_token")
+            } else {
+                try? keychain.set(sessionToken, key: "cf_ios_token")
+            }
+        }
+    }
     @AppStorage("cf_admin_device_lock") var adminDeviceLock: String = ""
+
+    init() {
+        if sessionToken.isEmpty, let saved = try? keychain.get("cf_ios_token"), !saved.isEmpty {
+            sessionToken = saved
+        }
+    }
     @Published var feed: PublicFeedResponse?
     @Published var meState: WebAppStateResponse?
     @Published var adminData: AdminOverviewData?
@@ -48,6 +64,13 @@ final class APIClient: ObservableObject {
 
     func showToast(_ msg: String) {
         toastMessage = msg
+        if msg.contains("✅") || msg.contains("🏆") || msg.contains("🎁") {
+            CFHaptics.notify(.success)
+        } else if msg.contains("❌") || msg.contains("⚠") {
+            CFHaptics.notify(.error)
+        } else {
+            CFHaptics.impact(.light)
+        }
         Task {
             try? await Task.sleep(nanoseconds: 2_600_000_000)
             if toastMessage == msg { toastMessage = nil }
