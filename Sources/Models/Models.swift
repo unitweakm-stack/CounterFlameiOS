@@ -354,6 +354,8 @@ struct ActiveMatchState: Codable {
     let kickEligible: Bool?
     let kickVotes: Int?
     let kickMin: Int?
+    let cancelVotes: Int?
+    let cancelMin: Int?
     let myReport: String?
     let veto: VetoState?
     let teamA: [MatchRosterPlayer]
