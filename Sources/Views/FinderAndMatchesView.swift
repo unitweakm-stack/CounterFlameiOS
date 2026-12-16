@@ -78,7 +78,24 @@ struct FinderAndMatchesView: View {
                 .refreshable { await api.loadFeed() }
             } else if tab == 2 {
                 let tours = api.meState?.tournaments ?? api.feed?.tournaments ?? []
-                List(tours) { t in
+                List {
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(lang.tr("⚙️ CounterFlame 1.5 — Turnir Qoidalari", "⚙️ CounterFlame 1.5 — Турнирные правила", "⚙️ CounterFlame 1.5 — Tournament Rules"))
+                                .font(.subheadline.bold())
+                                .foregroundColor(CFTheme.ice)
+                            Text(lang.tr(
+                                "🏟 Private Room → TOURNAMENT • 👁 Tournament Spectator • 🗺 Premier Draft & Overtime • 🛡 Anti-Cheat ELO Rollback",
+                                "🏟 Private Room → TOURNAMENT • 👁 Режим Spectator • 🗺 Premier Draft & Overtime • 🛡 Anti-Cheat ELO Rollback",
+                                "🏟 Private Room → TOURNAMENT • 👁 Tournament Spectator • 🗺 Premier Draft & Overtime • 🛡 Anti-Cheat ELO Rollback"
+                            ))
+                            .font(.caption)
+                            .foregroundColor(CFTheme.muted)
+                        }
+                        .padding(.vertical, 4)
+                        .listRowBackground(CFTheme.bgSurface.opacity(0.65))
+                    }
+                    ForEach(tours) { t in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("🏆 \(t.title)").font(.headline).foregroundColor(.white)
@@ -116,6 +133,7 @@ struct FinderAndMatchesView: View {
                     }
                     .padding(.vertical, 4)
                     .listRowBackground(CFTheme.bgSurface.opacity(0.85))
+                    }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)

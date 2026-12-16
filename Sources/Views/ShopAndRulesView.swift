@@ -169,12 +169,20 @@ struct ShopAndRulesView: View {
                         Text("• LVL 10: 2000+ ELO\n• LVL 7–9: 1500–1999 ELO\n• LVL 4–6: 1050–1499 ELO\n• LVL 1–3: 100–1049 ELO")
                             .font(.subheadline).foregroundColor(.white)
                         Divider().background(CFTheme.ice.opacity(0.25))
-                        Text("🛡 Anti-Cheat & 100+ Hours Rule").font(.headline.bold()).foregroundColor(CFTheme.ice)
+                        Text("🗺 CounterFlame 1.5 — Maps & Modes").font(.headline.bold()).foregroundColor(CFTheme.accent)
                         Text(lang == .ru
-                             ? "• Минимум 100+ часов игры\n• Только iOS и Android (без эмуляторов/читов)"
+                             ? "• 5v5 Premier: Anubis, Cobble, Dust2, Mirage, Inferno, Vertigo\n• 2v2 Wingman / 1v1 Duel: CS2Aim, PoolDay, AimMap, AimRedline, AwpIndia, AwpLego2\n• Выбор стороны CT/TR и Overtime"
                              : lang == .en
-                             ? "• 100+ hours played required\n• iOS & Android only (no emulators/cheats)"
-                             : "• Kamida 100+ soat o‘ynalgan bo‘lishi shart\n• Faqat iOS va Android (emulyator/chit taqiqlangan)")
+                             ? "• 5v5 Premier: Anubis, Cobble, Dust2, Mirage, Inferno, Vertigo\n• 2v2 Wingman / 1v1 Duel: CS2Aim, PoolDay, AimMap, AimRedline, AwpIndia, AwpLego2\n• CT/TR Side Pick & Overtime"
+                             : "• 5v5 Premier: Anubis, Cobble, Dust2, Mirage, Inferno, Vertigo\n• 2v2 Wingman / 1v1 Duel: CS2Aim, PoolDay, AimMap, AimRedline, AwpIndia, AwpLego2\n• CT/TR tomon tanlash va Overtime")
+                            .font(.subheadline).foregroundColor(.white)
+                        Divider().background(CFTheme.ice.opacity(0.25))
+                        Text("🏆 Tournament & Anti-Cheat (1.5)").font(.headline.bold()).foregroundColor(CFTheme.ice)
+                        Text(lang == .ru
+                             ? "• Private Room → TOURNAMENT (Hold until full: ON, Locked rosters: ON)\n• Режим Tournament Spectator (наблюдатель) для админов/кастеров\n• Минимум 100+ часов, только iOS/Android, Blacklist и возврат ELO (Rollback/Refund)"
+                             : lang == .en
+                             ? "• Private Room → TOURNAMENT (Hold until full: ON, Locked rosters: ON)\n• Tournament Spectator observer mode for admins & casters\n• 100+ hours, iOS/Android only, permanent Blacklist & ELO Rollback/Refund"
+                             : "• Private Room → TOURNAMENT (Hold until full: ON, Locked rosters: ON)\n• Admin va kasterlar uchun Tournament Spectator kuzatuvchi rejimi\n• 100+ soat, faqat iOS/Android, umrbod Blacklist va ELO qaytarish (Rollback/Refund)")
                             .font(.subheadline).foregroundColor(.white)
                     }
                     .cfGlassCard(accent: CFTheme.gold)

@@ -282,7 +282,7 @@ struct PlayAndVetoView: View {
     private var matchmakingCards: some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                modeCard(mode: "5v5", title: "Competitive", need: 10, color: CFTheme.accent)
+                modeCard(mode: "5v5", title: "Premier", need: 10, color: CFTheme.accent)
                 modeCard(mode: "2v2", title: "Wingman", need: 4, color: CFTheme.ice)
                 modeCard(mode: "1v1", title: "Duel", need: 2, color: CFTheme.gold)
             }
