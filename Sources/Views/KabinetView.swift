@@ -216,7 +216,7 @@ struct KabinetView: View {
         return Group {
             if !badges.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("🏅 YUTUQLAR (ACHIEVEMENTS)")
+                    Text(lang.tr("🏅 YUTUQLAR", "🏅 ДОСТИЖЕНИЯ", "🏅 ACHIEVEMENTS"))
                         .font(.caption.bold())
                         .foregroundColor(CFTheme.gold)
                     ScrollView(.horizontal, showsIndicators: false) {

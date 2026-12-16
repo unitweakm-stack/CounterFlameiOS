@@ -86,12 +86,12 @@ struct PlayAndVetoView: View {
     private var partyLobbyCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("👥 PARTY LOBBY (DO‘STLAR BILAN)")
+                Text(lang.tr("👥 PARTY LOBBY (DO‘STLAR BILAN)", "👥 ПАТИ-ЛОББИ (С ДРУЗЬЯМИ)", "👥 PARTY LOBBY (WITH FRIENDS)"))
                     .font(.caption.bold())
                     .foregroundColor(CFTheme.ice)
                 Spacer()
                 if let party = api.meState?.myParty {
-                    CFPillBadge(text: "KOD: \(party.code)", color: CFTheme.gold)
+                    CFPillBadge(text: "\(lang.tr("KOD", "КОД", "CODE")): \(party.code)", color: CFTheme.gold)
                 }
             }
             if let party = api.meState?.myParty {
@@ -104,24 +104,24 @@ struct PlayAndVetoView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    Button("📋 Kodni nusxalash") {
+                    Button(lang.tr("📋 Kodni nusxalash", "📋 Копировать код", "📋 Copy Code")) {
                         UIPasteboard.general.string = party.code
                         CFHaptics.notify(.success)
-                        api.showToast("📋 Party kodi nusxalandi: \(party.code)")
+                        api.showToast("📋 \(party.code)")
                     }.buttonStyle(.bordered).tint(CFTheme.ice)
                     Spacer()
-                    Button("🚪 Chiqish") {
+                    Button(lang.tr("🚪 Chiqish", "🚪 Выйти", "🚪 Leave")) {
                         Task { await api.callAction(["action": "party_leave"]) }
                     }.buttonStyle(.bordered).tint(.red)
                 }
             } else if api.isLoggedIn {
                 HStack(spacing: 8) {
-                    Button("➕ Party yaratish") {
+                    Button(lang.tr("➕ Party yaratish", "➕ Создать пати", "➕ Create Party")) {
                         Task { await api.callAction(["action": "party_create"]) }
                     }.buttonStyle(.borderedProminent).tint(CFTheme.ice)
-                    TextField("Party kodi", text: $partyCodeInput)
+                    TextField(lang.tr("Party kodi", "Код пати", "Party code"), text: $partyCodeInput)
                         .textFieldStyle(.roundedBorder)
-                    Button("Kirish") {
+                    Button(lang.tr("Kirish", "Войти", "Join")) {
                         let c = partyCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
                         guard !c.isEmpty else { return }
                         Task {
@@ -131,7 +131,7 @@ struct PlayAndVetoView: View {
                     }.buttonStyle(.bordered).tint(CFTheme.accent)
                 }
             } else {
-                Text("Party ochish uchun Kabinetdan hisobingizga kiring.")
+                Text(lang.tr("Party ochish uchun Kabinetdan hisobingizga kiring.", "Войдите в Кабинет, чтобы создать пати.", "Sign in from Profile to create a party."))
                     .font(.caption).foregroundColor(.secondary)
             }
         }
@@ -155,14 +155,14 @@ struct PlayAndVetoView: View {
                             .frame(width: 14, height: 14)
                     }
                 }
-                Text("\(m.acceptedCount) / \(m.totalPlayers) tayyor")
+                Text("\(m.acceptedCount) / \(m.totalPlayers) \(lang.tr("tayyor", "готовы", "ready"))")
                     .font(.subheadline.bold())
                     .foregroundColor(CFTheme.ice)
                 Button {
                     CFHaptics.notify(.success)
                     Task { await api.callAction(["action": "match_accept", "matchId": m.id]) }
                 } label: {
-                    Text("✅ TAYYORMAN (ACCEPT)")
+                    Text(lang.tr("✅ TAYYORMAN (ACCEPT)", "✅ ПРИНЯТЬ (ACCEPT)", "✅ ACCEPT MATCH"))
                         .font(.headline.bold())
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
@@ -216,7 +216,7 @@ struct PlayAndVetoView: View {
             List {
                 let reqs = api.meState?.friendRequests ?? []
                 if !reqs.isEmpty {
-                    Section("👥 Do'stlik so'rovlari (\(reqs.count))") {
+                    Section("\(lang.tr("👥 Do'stlik so'rovlari", "👥 Запросы в друзья", "👥 Friend Requests")) (\(reqs.count))") {
                         ForEach(reqs) { r in
                             HStack {
                                 VStack(alignment: .leading) {
@@ -234,7 +234,7 @@ struct PlayAndVetoView: View {
 
                 let duels = api.meState?.duels?.filter { $0.incoming } ?? []
                 if !duels.isEmpty {
-                    Section("⚔️ Kiruvchi Duellar (\(duels.count))") {
+                    Section("\(lang.tr("⚔️ Kiruvchi Duellar", "⚔️ Входящие дуэли", "⚔️ Incoming Duels")) (\(duels.count))") {
                         ForEach(duels) { d in
                             HStack {
                                 VStack(alignment: .leading) {
@@ -242,7 +242,7 @@ struct PlayAndVetoView: View {
                                     Text("\(d.opponent_elo) ELO").font(.caption).foregroundColor(.secondary)
                                 }
                                 Spacer()
-                                Button("Qabul") {
+                                Button(lang.tr("Qabul", "Принять", "Accept")) {
                                     Task { await api.callAction(["action": "duel_accept", "duelId": d.id]) }
                                 }.buttonStyle(.borderedProminent).tint(.orange)
                             }
@@ -252,7 +252,7 @@ struct PlayAndVetoView: View {
 
                 let tours = api.meState?.tournaments?.filter { ($0.joined == true) && !($0.room_code ?? "").isEmpty } ?? []
                 if !tours.isEmpty {
-                    Section("🏆 Turnir Room Kodlari") {
+                    Section(lang.tr("🏆 Turnir Room Kodlari", "🏆 Коды комнат турниров", "🏆 Tournament Room Codes")) {
                         ForEach(tours) { t in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(t.title).font(.subheadline.bold())
@@ -265,15 +265,15 @@ struct PlayAndVetoView: View {
                 }
 
                 if reqs.isEmpty && duels.isEmpty && tours.isEmpty {
-                    Text("🔔 Hozircha yangi bildirishnomalar yo'q")
+                    Text(lang.tr("🔔 Hozircha yangi bildirishnomalar yo'q", "🔔 Новых уведомлений пока нет", "🔔 No new notifications yet"))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
             }
-            .navigationTitle("🔔 Bildirishnomalar")
+            .navigationTitle(lang.tr("🔔 Bildirishnomalar", "🔔 Уведомления", "🔔 Notifications"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Yopish") { showNotifSheet = false }
+                    Button(lang.tr("Yopish", "Закрыть", "Close")) { showNotifSheet = false }
                 }
             }
         }
@@ -484,7 +484,7 @@ struct PlayAndVetoView: View {
                         Task { await api.callAction(["action": "pass_host", "matchId": m.id]) }
                     }.buttonStyle(.bordered)
                 }
-                Button("🏳️ Bekor qilish (\(m.cancelVotes ?? 0)/\(m.cancelMin ?? 2))") {
+                Button("\(lang.tr("🏳️ Bekor qilish", "🏳️ Отмена", "🏳️ Cancel")) (\(m.cancelVotes ?? 0)/\(m.cancelMin ?? 2))") {
                     Task { await api.callAction(["action": "match_cancel_vote", "matchId": m.id]) }
                 }.buttonStyle(.bordered).tint(.red)
                 if m.isHost || m.isCaptain {

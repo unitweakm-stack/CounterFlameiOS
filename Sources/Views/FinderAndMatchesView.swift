@@ -136,17 +136,17 @@ struct FinderAndMatchesView: View {
         ScrollView {
             VStack(spacing: 12) {
                 VStack(spacing: 10) {
-                    Text("⚖️ O'YINCHILARNI SOLISHTIRISH")
+                    Text(lang.tr("⚖️ O'YINCHILARNI SOLISHTIRISH", "⚖️ СРАВНЕНИЕ ИГРОКОВ", "⚖️ COMPARE PLAYERS"))
                         .font(.caption.bold())
                         .foregroundColor(CFTheme.accent)
                     HStack(spacing: 8) {
-                        TextField("1-CF ID", text: $cmpIdA)
+                        TextField(lang.tr("1-CF ID", "1-й CF ID", "1st CF ID"), text: $cmpIdA)
                             .textFieldStyle(.roundedBorder)
                             .keyboardType(.numberPad)
                         Text("VS")
                             .font(.caption.bold())
                             .foregroundColor(.orange)
-                        TextField("2-CF ID", text: $cmpIdB)
+                        TextField(lang.tr("2-CF ID", "2-й CF ID", "2nd CF ID"), text: $cmpIdB)
                             .textFieldStyle(.roundedBorder)
                             .keyboardType(.numberPad)
                     }
@@ -156,7 +156,7 @@ struct FinderAndMatchesView: View {
                         if isComparing {
                             ProgressView().frame(maxWidth: .infinity)
                         } else {
-                            Text("⚖️ Solishtirish").frame(maxWidth: .infinity)
+                            Text(lang.tr("⚖️ Solishtirish", "⚖️ Сравнить", "⚖️ Compare")).frame(maxWidth: .infinity)
                         }
                     }
                     .buttonStyle(.borderedProminent)
@@ -168,7 +168,7 @@ struct FinderAndMatchesView: View {
                 if let a = cmpA?.player, let b = cmpB?.player {
                     compareCard(a: a, b: b)
                 } else if !isComparing && (!cmpIdA.isEmpty || !cmpIdB.isEmpty) && (cmpA == nil || cmpB == nil) {
-                    Text("Ikkala o'yinchi CF ID sini kiriting va Solishtirish tugmasini bosing")
+                    Text(lang.tr("Ikkala o'yinchi CF ID sini kiriting va Solishtirish tugmasini bosing", "Введите оба CF ID и нажмите Сравнить", "Enter both CF IDs and tap Compare"))
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .padding(.top, 12)
@@ -216,9 +216,9 @@ struct FinderAndMatchesView: View {
             }
             Divider()
             compareRow("ELO", valA: a.elo, valB: b.elo, suffix: "")
-            compareRow("Winrate", valA: wrA, valB: wrB, suffix: "%")
-            compareRow("G'alaba", valA: a.wins, valB: b.wins, suffix: "W")
-            compareRow("Streak", valA: a.streak, valB: b.streak, suffix: "🔥")
+            compareRow(lang.tr("Winrate", "Винрейт", "Winrate"), valA: wrA, valB: wrB, suffix: "%")
+            compareRow(lang.tr("G'alaba", "Победы", "Wins"), valA: a.wins, valB: b.wins, suffix: "W")
+            compareRow(lang.tr("Streak", "Стрик", "Streak"), valA: a.streak, valB: b.streak, suffix: "🔥")
             compareRow("Trust", valA: a.trust_score ?? 100, valB: b.trust_score ?? 100, suffix: "%")
         }
         .cfGlassCard(accent: CFTheme.ice)
