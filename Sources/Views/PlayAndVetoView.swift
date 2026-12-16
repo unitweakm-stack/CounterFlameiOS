@@ -16,9 +16,9 @@ struct PlayAndVetoView: View {
     @State private var partyCodeInput = ""
 
     private let pools: [String: [String]] = [
-        "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo"],
-        "2v2": ["PoolDay", "AimMap", "AimRedline", "AwpLego2"],
-        "1v1": ["AwpIndia", "AwpLego2", "AimMap", "AimRedline"]
+        "5v5": ["Dust2", "Mirage", "Inferno", "Vertigo", "Anubis", "Cobble"],
+        "2v2": ["PoolDay", "AimMap", "AimRedline", "AwpLego2", "CS2Aim"],
+        "1v1": ["AwpIndia", "AwpLego2", "AimMap", "AimRedline", "CS2Aim"]
     ]
 
     var body: some View {
