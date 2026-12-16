@@ -5,6 +5,14 @@ enum AppLang: String, CaseIterable, Identifiable {
     case ru = "RU"
     case en = "EN"
     var id: String { rawValue }
+
+    func tr(_ uz: String, _ ru: String, _ en: String) -> String {
+        switch self {
+        case .uz: return uz
+        case .ru: return ru
+        case .en: return en
+        }
+    }
 }
 
 struct PublicFeedResponse: Codable {
